@@ -8,7 +8,9 @@ import servicioBoda from "../assets/img/servicio-boda.jpg";
 // CONFIGURACIÓN API
 // =========================================================
 
-const API_URL = "http://localhost:8080/api/servicios";
+import { API_URL as API_BASE_URL } from "./apiUrl";
+
+const API_URL = `${API_BASE_URL}/api/servicios`;
 
 // =========================================================
 // IMÁGENES LOCALES
@@ -79,7 +81,7 @@ async function procesarRespuesta(respuesta) {
     return null;
   }
 
-  let datos = null;
+  let datos;
 
   try {
     datos = await respuesta.json();

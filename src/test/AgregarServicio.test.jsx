@@ -1,50 +1,82 @@
-import { render, screen } from "@testing-library/react";
+
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import AgregarServicio from "../pages/AgregarServicio";
+import { vi, beforeEach, describe, test, expect } from "vitest";
 
-function renderizarFormulario() {
+import AgregarServicio from "../pages/AgregarServicio";
+import { crearServicio } from "../data/Servicios";
+
+// SIMULAR EL BACKEND
+vi.mock("../data/Servicios", () => ({
+  crearServicio: vi.fn(),
+}));
+
+// PREPARAR LAS PRUEBAS
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+});
+
+function renderizarAgregar() {
   render(
-    <MemoryRouter
-      initialEntries={["/agregar-servicio?perfil=1"]}
-    >
+    <MemoryRouter initialEntries={["/agregar-servicio?perfil=1"]}>
       <AgregarServicio />
     </MemoryRouter>
   );
 }
 
 describe("AgregarServicio", () => {
+
+  // COMPROBAR QUE SE PUEDE ESCRIBIR EL NOMBRE
   test("actualiza el estado al escribir en el nombre del servicio", async () => {
     const user = userEvent.setup();
 
-    renderizarFormulario();
+    renderizarAgregar();
 
     const inputNombre = screen.getByLabelText(
       "Nombre del servicio"
     );
 
-    await user.type(inputNombre, "Paseo por la ciudad");
+    await user.type(inputNombre, "Nuevo servicio");
 
-    expect(inputNombre).toHaveValue(
-      "Paseo por la ciudad"
-    );
+    expect(inputNombre).toHaveValue("Nuevo servicio");
   });
 
-  test("muestra error si se intenta enviar el formulario vacío", async () => {
+  // COMPROBAR LA VALIDACIÓN NATIVA
+  test("impide enviar el formulario vacío", async () => {
     const user = userEvent.setup();
 
-    renderizarFormulario();
+    renderizarAgregar();
 
-    const botonPublicar = screen.getByRole("button", {
-      name: "Publicar servicio",
-    });
+    const inputNombre = screen.getByLabelText(
+      "Nombre del servicio"
+    );
 
-    await user.click(botonPublicar);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Publicar servicio",
+      })
+    );
+
+    expect(inputNombre).toBeInvalid();
+    expect(crearServicio).not.toHaveBeenCalled();
+  });
+
+  // COMPROBAR LA VALIDACIÓN PERSONALIZADA
+  test("muestra error cuando faltan campos obligatorios", () => {
+    renderizarAgregar();
+
+    const inputNombre = screen.getByLabelText(
+      "Nombre del servicio"
+    );
+
+    fireEvent.submit(inputNombre.closest("form"));
 
     expect(
-      screen.getByText(
-        "Completa todos los campos obligatorios."
-      )
+      screen.getByText("Completa todos los campos obligatorios.")
     ).toBeInTheDocument();
+
+    expect(crearServicio).not.toHaveBeenCalled();
   });
 });

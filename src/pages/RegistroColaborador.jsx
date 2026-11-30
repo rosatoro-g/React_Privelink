@@ -1,4 +1,4 @@
-import React, {
+import {
   useState,
 } from "react";
 
@@ -14,8 +14,7 @@ import servicioEvento from "../assets/img/servicio-evento.jpg";
 
 import "../styles/Registro.css";
 
-const API_URL =
-  "http://localhost:8080";
+import { API_URL } from "../data/apiUrl";
 
 // =========================================================
 // CONVERTIR FOTO A DATA URL

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const API_URL = "http://localhost:8080";
+import { API_URL } from "./apiUrl";
 
 const datosIniciales = {
   nombre: "",

@@ -1,8 +1,11 @@
+
 import {
   beforeEach,
+  afterEach,
   describe,
   expect,
   test,
+  vi,
 } from "vitest";
 
 import {
@@ -13,30 +16,99 @@ import {
   eliminarServicio,
 } from "../data/Servicios";
 
+const API_URL = "http://localhost:8080/api/servicios";
+
+// DATOS SIMULADOS PARA LAS PRUEBAS
+const servicioBase = {
+  id: "101",
+  perfilId: 1,
+  nombre: "Cena y compañía",
+  categoria: "Cena",
+  descripcion: "Servicio de acompañamiento",
+  precio: 35000,
+  ubicacion: "Valdivia",
+  imagen: "cena",
+};
+
+const fetchMock = vi.fn();
+
+// SIMULAR UNA RESPUESTA HTTP EXITOSA
+function respuestaExitosa(datos, status = 200) {
+  return new Response(
+    status === 204 ? null : JSON.stringify(datos),
+    {
+      status,
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }
+  );
+}
+
 describe("Servicios - CRUD", () => {
   beforeEach(() => {
     localStorage.clear();
+
+    localStorage.setItem(
+      "privelink_token",
+      "token-de-prueba"
+    );
+
+    fetchMock.mockReset();
+
+    vi.stubGlobal("fetch", fetchMock);
   });
 
-  test("obtiene la lista inicial de servicios", () => {
-    const servicios = obtenerServicios();
-
-    expect(servicios.length).toBeGreaterThan(0);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
-  test("obtiene servicios correspondientes a un perfil", () => {
+  // READ: CONSULTAR TODOS LOS SERVICIOS
+  test("obtiene la lista inicial de servicios", async () => {
+    fetchMock.mockResolvedValueOnce(
+      respuestaExitosa([servicioBase])
+    );
+
+    const servicios = await obtenerServicios();
+
+    expect(servicios).toHaveLength(1);
+
+    expect(servicios[0].nombre).toBe(
+      "Cena y compañía"
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      API_URL
+    );
+  });
+
+  // READ: CONSULTAR SERVICIOS POR PERFIL
+  test("obtiene servicios correspondientes a un perfil", async () => {
+    fetchMock.mockResolvedValueOnce(
+      respuestaExitosa([servicioBase])
+    );
+
     const serviciosSofia =
-      obtenerServiciosPorPerfil(1);
+      await obtenerServiciosPorPerfil(1);
+
+    expect(serviciosSofia).toHaveLength(1);
 
     expect(
       serviciosSofia.every(
-        (servicio) => servicio.perfilId === 1
+        (servicio) =>
+          String(servicio.perfilId) === "1"
       )
     ).toBe(true);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test("crea un nuevo servicio", () => {
-    const nuevoServicio = crearServicio({
+  // CREATE: CREAR UN NUEVO SERVICIO
+  test("crea un nuevo servicio", async () => {
+    const datosNuevoServicio = {
       perfilId: 1,
       nombre: "Paseo por Valdivia",
       categoria: "Experiencias",
@@ -44,7 +116,20 @@ describe("Servicios - CRUD", () => {
       precio: 38000,
       ubicacion: "Valdivia",
       imagen: "evento",
-    });
+    };
+
+    fetchMock.mockResolvedValueOnce(
+      respuestaExitosa(
+        {
+          id: "102",
+          ...datosNuevoServicio,
+        },
+        201
+      )
+    );
+
+    const nuevoServicio =
+      await crearServicio(datosNuevoServicio);
 
     expect(nuevoServicio.nombre).toBe(
       "Paseo por Valdivia"
@@ -52,64 +137,72 @@ describe("Servicios - CRUD", () => {
 
     expect(nuevoServicio.precio).toBe(38000);
 
-    const servicios = obtenerServicios();
-
-    expect(
-      servicios.some(
-        (servicio) =>
-          servicio.id === nuevoServicio.id
-      )
-    ).toBe(true);
-  });
-
-  test("actualiza un servicio existente", () => {
-    const servicio = crearServicio({
-      perfilId: 1,
-      nombre: "Servicio original",
-      categoria: "Eventos",
-      descripcion: "Descripción original",
-      precio: 30000,
-      ubicacion: "Valdivia",
-      imagen: "evento",
-    });
-
-    actualizarServicio(servicio.id, {
-      nombre: "Servicio actualizado",
-      precio: 50000,
-    });
-
-    const servicios = obtenerServicios();
-
-    const actualizado = servicios.find(
-      (item) => item.id === servicio.id
+    expect(fetchMock).toHaveBeenCalledWith(
+      API_URL,
+      expect.objectContaining({
+        method: "POST",
+      })
     );
 
-    expect(actualizado.nombre).toBe(
+    const cuerpo = JSON.parse(
+      fetchMock.mock.calls[0][1].body
+    );
+
+    expect(cuerpo.nombre).toBe(
+      "Paseo por Valdivia"
+    );
+
+    expect(cuerpo.precio).toBe(38000);
+  });
+
+  // UPDATE: ACTUALIZAR UN SERVICIO
+  test("actualiza un servicio existente", async () => {
+    const datosActualizados = {
+      ...servicioBase,
+      nombre: "Servicio actualizado",
+      precio: 50000,
+    };
+
+    fetchMock.mockResolvedValueOnce(
+      respuestaExitosa(datosActualizados)
+    );
+
+    await actualizarServicio(
+      servicioBase.id,
+      datosActualizados
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/${servicioBase.id}`,
+      expect.objectContaining({
+        method: "PUT",
+      })
+    );
+
+    const cuerpo = JSON.parse(
+      fetchMock.mock.calls[0][1].body
+    );
+
+    expect(cuerpo.nombre).toBe(
       "Servicio actualizado"
     );
 
-    expect(actualizado.precio).toBe(50000);
+    expect(cuerpo.precio).toBe(50000);
   });
 
-  test("elimina un servicio existente", () => {
-    const servicio = crearServicio({
-      perfilId: 1,
-      nombre: "Servicio para eliminar",
-      categoria: "Cena",
-      descripcion: "Servicio temporal",
-      precio: 25000,
-      ubicacion: "Valdivia",
-      imagen: "cena",
-    });
+  // DELETE: ELIMINAR UN SERVICIO
+  test("elimina un servicio existente", async () => {
+    fetchMock.mockResolvedValueOnce(
+      respuestaExitosa(null, 204)
+    );
 
-    eliminarServicio(servicio.id);
+    await eliminarServicio(servicioBase.id);
 
-    const servicios = obtenerServicios();
-
-    expect(
-      servicios.find(
-        (item) => item.id === servicio.id
-      )
-    ).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/${servicioBase.id}`,
+      expect.objectContaining({
+        method: "DELETE",
+      })
+    );
   });
 });
