@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_URL = "http://localhost:8080";
+import { API_URL } from "./apiUrl";
 
 // =========================================================
 // RUTAS SEGÚN ROL

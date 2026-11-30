@@ -27,7 +27,7 @@ function TarjetaPerfil({ perfil }) {
         <div className="tarjeta-nombre-overlay">
           <h2>
             {perfil.nombre}
-            <span>, {perfil.edad}</span>
+            {perfil.edad && <span>, {perfil.edad}</span>}
           </h2>
 
           <p>📍 {perfil.ubicacion}</p>

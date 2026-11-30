@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import perfiles from "../data/Perfiles";
 import { obtenerServicios } from "../data/Servicios";
+import { perfilDesdeServicio } from "../data/PerfilDesdeServicio";
 
 import TarjetaPerfil from "../components/TarjetaPerfil";
 import Navbar from "../components/Navbar";
@@ -77,7 +78,13 @@ function Feed() {
   // COMBINAR PERFILES EXISTENTES Y REGISTRADOS
   const perfilesCombinados = Array.from(
     new Map(
-      [...perfiles, ...obtenerPerfilesLocales()].map(
+      [
+        ...serviciosBackend
+          .filter((servicio) => servicio.perfilId)
+          .map(perfilDesdeServicio),
+        ...perfiles,
+        ...obtenerPerfilesLocales(),
+      ].map(
         (perfil) => [String(perfil.id), perfil]
       )
     ).values()

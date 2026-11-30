@@ -157,7 +157,7 @@ describe("Perfil", () => {
     renderizarPerfil("/perfil/999");
 
     expect(
-      screen.getByRole("heading", {
+      await screen.findByRole("heading", {
         name: "Perfil no encontrado",
       })
     ).toBeInTheDocument();

@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import TarjetaServicio from "../components/TarjetaServicio";
 
 import perfiles from "../data/Perfiles";
+import { perfilDesdeServicio } from "../data/PerfilDesdeServicio";
 
 import {
   obtenerServiciosPorPerfil,
@@ -47,12 +48,15 @@ function Perfil() {
       String(perfilActual.id) === perfilId
   );
 
-  const perfil = perfilLocal || perfilDemo;
-
   // ESTADOS
   const [serviciosPerfil, setServiciosPerfil] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const servicioDelPerfil = serviciosPerfil.find(
+    (servicio) => String(servicio.perfilId) === perfilId
+  );
+  const perfil = perfilLocal || perfilDemo ||
+    (servicioDelPerfil && perfilDesdeServicio(servicioDelPerfil));
 
   // SESIÓN Y PERMISOS
   const rolUsuario =
@@ -159,12 +163,11 @@ function Perfil() {
         <main className="perfil-page">
           <div className="perfil-container">
             <section className="servicio-no-encontrado">
-              <h2>Perfil no encontrado</h2>
+              <h2>{cargando ? "Cargando perfil…" : error || "Perfil no encontrado"}</h2>
 
-              <p>
-                El perfil que buscas no se encuentra
-                disponible.
-              </p>
+              {!cargando && !error && (
+                <p>El perfil que buscas no se encuentra disponible.</p>
+              )}
 
               <Link to="/feed">
                 Volver a explorar

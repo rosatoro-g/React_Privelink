@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
-import { vi, beforeEach } from "vitest";
+import { vi, beforeEach, describe, expect, test } from "vitest";
 import Feed from "../pages/Feed";
 import { obtenerServicios } from "../data/Servicios";
 
@@ -60,6 +60,20 @@ function renderizarFeed() {
 }
 
 describe("Feed", () => {
+  test("muestra servicios de perfiles registrados en otro navegador", async () => {
+    obtenerServicios.mockResolvedValue([
+      { ...serviciosPrueba[0], perfilId: "987654321" },
+    ]);
+
+    renderizarFeed();
+
+    expect(
+      await screen.findByRole("heading", { name: "Colaborador de PrivéLink" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /ver perfil/i }))
+      .toHaveAttribute("href", "/perfil/987654321");
+  });
+
   test("renderiza los tres perfiles disponibles", async () => {
     renderizarFeed();
 
