@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ReservasServicio from "./ReservasServicio";
 
 import {
   obtenerImagenServicio,
@@ -8,6 +9,7 @@ function TarjetaServicio({
   servicio,
   puedeEditar = false,
   onEliminar,
+  puedeReservar = false,
 }) {
   return (
     <article className="card tarjeta-servicio h-100 border-0">
@@ -62,6 +64,10 @@ function TarjetaServicio({
           </div>
 
         </div>
+
+        {(puedeEditar || puedeReservar) && (
+          <ReservasServicio servicioId={servicio.id} propietario={puedeEditar} />
+        )}
 
         {puedeEditar && (
           <div className="servicio-acciones mt-auto">

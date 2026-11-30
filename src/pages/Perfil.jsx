@@ -409,6 +409,7 @@ function Perfil() {
                         key={servicio.id}
                         servicio={servicio}
                         puedeEditar={puedeAdministrarServicio(servicio)}
+                        puedeReservar={rolUsuario === "cliente"}
                         onEliminar={
                           puedeAdministrarServicio(servicio)
                             ? manejarEliminar

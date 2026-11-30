@@ -12,6 +12,14 @@ import { API_URL as API_BASE_URL } from "./apiUrl";
 
 const API_URL = `${API_BASE_URL}/api/servicios`;
 
+export async function solicitarApiReserva(servicioId, ruta = "", method = "GET") {
+  const respuesta = await fetch(
+    `${API_BASE_URL}/api/reservas/servicios/${encodeURIComponent(servicioId)}${ruta}`,
+    { method, headers: obtenerHeaders() }
+  );
+  return procesarRespuesta(respuesta);
+}
+
 // =========================================================
 // IMÁGENES LOCALES
 // =========================================================

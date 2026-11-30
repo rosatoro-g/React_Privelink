@@ -1,0 +1,42 @@
+.reservas-servicio {
+  margin-top: 1rem;
+  display: grid;
+  gap: .75rem;
+}
+
+.reservas-panel, .reservas-formulario, .reservas-fechas, .reservas-fechas li {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.reservas-panel input, .reservas-panel select {
+  width: 100%;
+  min-width: 0;
+  padding: .55rem;
+  border: 1px solid #d9ddea;
+  border-radius: .5rem;
+  background: white;
+}
+
+.reservas-panel p {
+  margin: 0;
+}
+
+.reservas-fechas {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.reservas-fechas li {
+  padding: .65rem;
+  border: 1px solid #e5dfd1;
+  border-radius: .5rem;
+}
+
+.reservas-respuesta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
