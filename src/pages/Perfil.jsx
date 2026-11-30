@@ -1,12 +1,6 @@
-import {
-  useEffect,
-  useState,
-} from "react";
 
-import {
-  Link,
-  useParams,
-} from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
 import TarjetaServicio from "../components/TarjetaServicio";
@@ -20,98 +14,59 @@ import {
 
 import "../styles/Perfil.css";
 
-// =========================================================
 // OBTENER PERFILES LOCALES
-// =========================================================
-
 function obtenerPerfilesLocales() {
   try {
-    return JSON.parse(
+    const datos = JSON.parse(
       localStorage.getItem(
         "privelink_perfiles_colaborador"
       ) || "[]"
     );
+
+    return Array.isArray(datos) ? datos : [];
   } catch {
     return [];
   }
 }
 
-// =========================================================
-// COMPONENTE
-// =========================================================
-
 function Perfil() {
   const { id } = useParams();
 
-  const perfilId = Number(id);
+  const perfilId = String(id);
 
-  // =====================================================
-  // PERFIL
-  // =====================================================
+  // BUSCAR PERFIL
+  const perfilesLocales = obtenerPerfilesLocales();
 
-  const perfilesLocales =
-    obtenerPerfilesLocales();
+  const perfilLocal = perfilesLocales.find(
+    (perfilActual) =>
+      String(perfilActual.id) === perfilId
+  );
 
-  const perfilLocal =
-    perfilesLocales.find(
-      (perfilActual) =>
-        Number(perfilActual.id) ===
-        perfilId
-    );
+  const perfilDemo = perfiles.find(
+    (perfilActual) =>
+      String(perfilActual.id) === perfilId
+  );
 
-  const perfilDemo =
-    perfiles.find(
-      (perfilActual) =>
-        Number(perfilActual.id) ===
-        perfilId
-    );
+  const perfil = perfilLocal || perfilDemo;
 
-  const perfil =
-    perfilLocal || perfilDemo;
-
-  // =====================================================
   // ESTADOS
-  // =====================================================
+  const [serviciosPerfil, setServiciosPerfil] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
 
-  const [
-    serviciosPerfil,
-    setServiciosPerfil,
-  ] = useState([]);
-
-  const [
-    cargando,
-    setCargando,
-  ] = useState(true);
-
-  const [
-    error,
-    setError,
-  ] = useState("");
-
-  // =====================================================
-  // SESIÓN
-  // =====================================================
-
+  // SESIÓN Y PERMISOS
   const rolUsuario =
-    localStorage.getItem(
-      "rol_usuario"
-    ) || "cliente";
+    localStorage.getItem("rol_usuario") || "cliente";
 
   const perfilUsuarioId =
-    Number(
-      localStorage.getItem(
-        "perfil_usuario_id"
-      )
-    );
+    localStorage.getItem("perfil_usuario_id");
 
   const esPropietaria =
     rolUsuario === "colaborador" &&
-    perfilUsuarioId === perfilId;
+    perfilUsuarioId !== null &&
+    String(perfilUsuarioId) === perfilId;
 
-  // =====================================================
-  // CARGAR SERVICIOS
-  // =====================================================
-
+  // CARGAR SERVICIOS REALES DEL BACKEND
   useEffect(() => {
     let activo = true;
 
@@ -119,37 +74,30 @@ function Perfil() {
       try {
         setCargando(true);
         setError("");
+        setServiciosPerfil([]);
 
         const servicios =
-          await obtenerServiciosPorPerfil(
-            perfilId
+          await obtenerServiciosPorPerfil(perfilId);
+
+        if (activo) {
+          setServiciosPerfil(
+            Array.isArray(servicios) ? servicios : []
           );
-
-        if (!activo) {
-          return;
         }
-
-        setServiciosPerfil(
-          Array.isArray(servicios)
-            ? servicios
-            : []
-        );
       } catch (errorCarga) {
         console.error(
           "Error al cargar servicios:",
           errorCarga
         );
 
-        if (!activo) {
-          return;
+        if (activo) {
+          setError(
+            errorCarga.message ||
+              "No fue posible cargar los servicios."
+          );
+
+          setServiciosPerfil([]);
         }
-
-        setError(
-          errorCarga.message ||
-            "No fue posible cargar los servicios."
-        );
-
-        setServiciosPerfil([]);
       } finally {
         if (activo) {
           setCargando(false);
@@ -164,21 +112,15 @@ function Perfil() {
     };
   }, [perfilId]);
 
-  // =====================================================
-  // ELIMINAR SERVICIO
-  // =====================================================
-
-  async function manejarEliminar(
-    servicioId
-  ) {
+  // ELIMINAR SERVICIO: SOLO PROPIETARIA
+  async function manejarEliminar(servicioId) {
     if (!esPropietaria) {
       return;
     }
 
-    const confirmar =
-      window.confirm(
-        "¿Deseas eliminar este servicio?"
-      );
+    const confirmar = window.confirm(
+      "¿Deseas eliminar este servicio?"
+    );
 
     if (!confirmar) {
       return;
@@ -187,17 +129,13 @@ function Perfil() {
     try {
       setError("");
 
-      await eliminarServicio(
-        servicioId
-      );
+      await eliminarServicio(servicioId);
 
-      setServiciosPerfil(
-        (serviciosActuales) =>
-          serviciosActuales.filter(
-            (servicio) =>
-              servicio.id !==
-              servicioId
-          )
+      setServiciosPerfil((serviciosActuales) =>
+        serviciosActuales.filter(
+          (servicio) =>
+            String(servicio.id) !== String(servicioId)
+        )
       );
     } catch (errorEliminar) {
       console.error(
@@ -212,10 +150,7 @@ function Perfil() {
     }
   }
 
-  // =====================================================
   // PERFIL NO ENCONTRADO
-  // =====================================================
-
   if (!perfil) {
     return (
       <>
@@ -223,78 +158,61 @@ function Perfil() {
 
         <main className="perfil-page">
           <div className="perfil-container">
-
             <section className="servicio-no-encontrado">
-
-              <h2>
-                Perfil no encontrado
-              </h2>
+              <h2>Perfil no encontrado</h2>
 
               <p>
-                El perfil que buscas no se
-                encuentra disponible.
+                El perfil que buscas no se encuentra
+                disponible.
               </p>
 
               <Link to="/feed">
                 Volver a explorar
               </Link>
-
             </section>
-
           </div>
         </main>
       </>
     );
   }
 
-  // =====================================================
-  // DATOS VISUALES
-  // =====================================================
+  // CALCULAR PRECIO DESDE LOS SERVICIOS REALES
+  const precios = serviciosPerfil
+    .map((servicio) => Number(servicio.precio))
+    .filter(Number.isFinite);
 
   const precioPerfil =
-    Number(
-      perfil.precio || 0
-    );
+    precios.length > 0
+      ? Math.min(...precios)
+      : null;
 
-  const experiencias =
-    Array.isArray(
-      perfil.servicios
-    )
-      ? perfil.servicios
-      : [];
-
-  // =====================================================
-  // INTERFAZ
-  // =====================================================
+  // OBTENER CATEGORÍAS REALES
+  const experiencias = [
+    ...new Set(
+      serviciosPerfil
+        .map((servicio) => servicio.categoria)
+        .filter(Boolean)
+    ),
+  ];
 
   return (
     <>
       <Navbar />
 
       <main className="perfil-page">
-
         <div className="perfil-container">
-
           <div className="perfil-layout">
 
-            {/* ===========================================
-                PERFIL
-                =========================================== */}
-
+            {/* INFORMACIÓN DEL PERFIL */}
             <aside className="perfil-sidebar">
-
               <section className="perfil-card">
-
                 <div className="perfil-portada">
-
                   <div className="perfil-imagen-wrap">
-
                     <img
                       src={perfil.imagen}
                       alt={`Foto de ${perfil.nombre}`}
                       className="perfil-imagen"
                     />
-
                   </div>
 
                   <div className="perfil-portada-degradado"></div>
@@ -302,13 +220,10 @@ function Perfil() {
                   <div className="perfil-portada-etiqueta">
                     PRIVÉLINK
                   </div>
-
                 </div>
 
                 <div className="perfil-card-info">
-
                   <div className="perfil-identidad">
-
                     <p className="perfil-seccion-label">
                       {esPropietaria
                         ? "MI PERFIL"
@@ -316,7 +231,6 @@ function Perfil() {
                     </p>
 
                     <div className="perfil-titulo-fila">
-
                       <h1 className="perfil-nombre">
                         {perfil.nombre}
 
@@ -330,25 +244,17 @@ function Perfil() {
                           ✓ Verificado
                         </span>
                       )}
-
                     </div>
 
                     <p className="perfil-ubicacion">
-
-                      <span>
-                        📍
-                      </span>
-
+                      <span>📍</span>
                       {perfil.ubicacion}
-
                     </p>
-
                   </div>
 
                   <div className="perfil-separador"></div>
 
                   <div className="perfil-sobre-mi">
-
                     <span className="perfil-mini-label">
                       SOBRE MÍ
                     </span>
@@ -356,80 +262,63 @@ function Perfil() {
                     <p className="perfil-descripcion">
                       {perfil.descripcion}
                     </p>
-
                   </div>
 
                   <div className="perfil-disponibilidad">
-
                     <span className="perfil-disponibilidad-punto"></span>
 
                     {perfil.disponibilidad ||
-                      "Disponible hoy"}
-
+                      "Disponibilidad no informada"}
                   </div>
 
+                  {/* CATEGORÍAS REALES */}
                   {experiencias.length > 0 && (
                     <div className="perfil-experiencias">
-
                       <span className="perfil-mini-label">
                         EXPERIENCIAS
                       </span>
 
                       <div className="perfil-tags">
-
-                        {experiencias.map(
-                          (experiencia) => (
-                            <span
-                              key={
-                                experiencia
-                              }
-                              className="perfil-tag"
-                            >
-                              {
-                                experiencia
-                              }
-                            </span>
-                          )
-                        )}
-
+                        {experiencias.map((experiencia) => (
+                          <span
+                            key={experiencia}
+                            className="perfil-tag"
+                          >
+                            {experiencia}
+                          </span>
+                        ))}
                       </div>
-
                     </div>
                   )}
 
                   <div className="perfil-resumen">
-
                     <div className="perfil-resumen-item">
-
                       <span className="perfil-resumen-label">
                         Desde
                       </span>
 
                       <strong>
-                        $
-                        {precioPerfil.toLocaleString(
-                          "es-CL"
-                        )}
+                        {cargando
+                          ? "..."
+                          : precioPerfil !== null
+                          ? `$${precioPerfil.toLocaleString("es-CL")}`
+                          : "Sin precio"}
                       </strong>
-
                     </div>
 
                     <div className="perfil-resumen-item">
-
                       <span className="perfil-resumen-label">
                         Servicios
                       </span>
 
                       <strong>
-                        {
-                          serviciosPerfil.length
-                        }
+                        {cargando
+                          ? "..."
+                          : serviciosPerfil.length}
                       </strong>
-
                     </div>
 
                     <div className="perfil-resumen-item">
-
                       <span className="perfil-resumen-label">
                         Estado
                       </span>
@@ -437,143 +326,94 @@ function Perfil() {
                       <strong className="perfil-resumen-estado">
                         Activo
                       </strong>
-
                     </div>
-
                   </div>
-
                 </div>
-
               </section>
-
             </aside>
 
-            {/* ===========================================
-                SERVICIOS
-                =========================================== */}
-
+            {/* SERVICIOS DEL COLABORADOR */}
             <section className="perfil-main">
-
               <div className="perfil-servicios-superior">
-
                 <div>
-
                   <p className="perfil-seccion-label">
                     EXPERIENCIAS
                   </p>
 
                   <h2 className="perfil-servicios-titulo">
-
                     {esPropietaria
                       ? "Mis servicios"
                       : "Servicios disponibles"}
-
                   </h2>
 
                   <p className="perfil-servicios-descripcion">
-
                     {esPropietaria
                       ? "Administra las experiencias que tienes publicadas en tu perfil."
                       : "Descubre las experiencias disponibles, sus características, valores y ubicaciones."}
-
                   </p>
-
                 </div>
 
+                {/* SOLO COLABORADORA PROPIETARIA */}
                 {esPropietaria && (
                   <Link
                     to={`/agregar-servicio?perfil=${perfil.id}`}
                     className="boton-agregar-servicio"
                   >
-                    <span>
-                      +
-                    </span>
-
+                    <span>+</span>
                     Agregar servicio
                   </Link>
                 )}
-
               </div>
 
               {/* ERROR */}
-
               {error && (
                 <div className="sin-servicios">
-                  <p>
-                    {error}
-                  </p>
+                  <p>{error}</p>
                 </div>
               )}
 
               {/* CARGANDO */}
-
               {!error && cargando && (
                 <div className="sin-servicios">
-                  <p>
-                    Cargando servicios...
-                  </p>
+                  <p>Cargando servicios...</p>
                 </div>
               )}
 
-              {/* SERVICIOS */}
-
+              {/* MOSTRAR SERVICIOS REALES */}
               {!error &&
                 !cargando &&
                 serviciosPerfil.length > 0 && (
-
                   <div className="perfil-servicios-grid">
-
-                    {serviciosPerfil.map(
-                      (servicio) => (
-
-                        <TarjetaServicio
-                          key={
-                            servicio.id
-                          }
-                          servicio={
-                            servicio
-                          }
-                          puedeEditar={
-                            esPropietaria
-                          }
-                          onEliminar={
-                            esPropietaria
-                              ? manejarEliminar
-                              : undefined
-                          }
-                        />
-
-                      )
-                    )}
-
+                    {serviciosPerfil.map((servicio) => (
+                      <TarjetaServicio
+                        key={servicio.id}
+                        servicio={servicio}
+                        puedeEditar={esPropietaria}
+                        onEliminar={
+                          esPropietaria
+                            ? manejarEliminar
+                            : undefined
+                        }
+                      />
+                    ))}
                   </div>
-
                 )}
 
               {/* SIN SERVICIOS */}
-
               {!error &&
                 !cargando &&
                 serviciosPerfil.length === 0 && (
-
                   <div className="sin-servicios">
-
                     <p>
                       {esPropietaria
                         ? "Todavía no tienes servicios publicados."
                         : "Este perfil todavía no tiene servicios disponibles."}
                     </p>
-
                   </div>
-
                 )}
-
             </section>
-
           </div>
-
         </div>
-
       </main>
     </>
   );

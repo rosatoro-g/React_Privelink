@@ -1,12 +1,28 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 
 import perfiles from "../data/Perfiles";
+import { obtenerServicios } from "../data/Servicios";
 
 import TarjetaPerfil from "../components/TarjetaPerfil";
-
 import Navbar from "../components/Navbar";
 
 import "../styles/Feed.css";
+
+// OBTENER PERFILES REGISTRADOS
+function obtenerPerfilesLocales() {
+  try {
+    const datos = JSON.parse(
+      localStorage.getItem(
+        "privelink_perfiles_colaborador"
+      ) || "[]"
+    );
+
+    return Array.isArray(datos) ? datos : [];
+  } catch {
+    return [];
+  }
+}
 
 function Feed() {
   const [busqueda, setBusqueda] = useState("");
@@ -16,51 +32,214 @@ function Feed() {
   const [disponibilidad, setDisponibilidad] = useState("");
   const [precioAbierto, setPrecioAbierto] = useState(false);
 
-  const perfilesFiltrados = perfiles.filter((perfil) => {
-    const coincideBusqueda =
-      perfil.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-      perfil.descripcion.toLowerCase().includes(busqueda.toLowerCase());
+  // ESTADOS PARA LOS SERVICIOS DEL BACKEND
+  const [serviciosBackend, setServiciosBackend] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
 
-    const coincideUbicacion =
-      ubicacion === "" || perfil.ubicacion === ubicacion;
+  // CARGAR SERVICIOS REALES
+  useEffect(() => {
+    let activo = true;
 
-    const coincideServicio =
-      servicio === "" || perfil.servicios.includes(servicio);
+    async function cargarServicios() {
+      try {
+        setCargando(true);
+        setError("");
 
-    let coincidePrecio = true;
+        const datos = await obtenerServicios();
+
+        if (activo) {
+          setServiciosBackend(datos);
+        }
+      } catch (errorCarga) {
+        if (activo) {
+          setError(
+            errorCarga.message ||
+              "No fue posible cargar los servicios."
+          );
+
+          setServiciosBackend([]);
+        }
+      } finally {
+        if (activo) {
+          setCargando(false);
+        }
+      }
+    }
+
+    cargarServicios();
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  // COMBINAR PERFILES EXISTENTES Y REGISTRADOS
+  const perfilesCombinados = Array.from(
+    new Map(
+      [...perfiles, ...obtenerPerfilesLocales()].map(
+        (perfil) => [String(perfil.id), perfil]
+      )
+    ).values()
+  );
+
+  // RELACIONAR CADA PERFIL CON SUS SERVICIOS REALES
+  const perfilesActualizados = perfilesCombinados
+    .map((perfil) => {
+      const serviciosPerfil = serviciosBackend.filter(
+        (item) =>
+          String(item.perfilId) === String(perfil.id)
+      );
+
+      const categorias = [
+        ...new Set(
+          serviciosPerfil
+            .map((item) => item.categoria)
+            .filter(Boolean)
+        ),
+      ];
+
+      const precios = serviciosPerfil
+        .map((item) => Number(item.precio))
+        .filter(Number.isFinite);
+
+      return {
+        ...perfil,
+        servicios: categorias,
+        precio:
+          precios.length > 0
+            ? Math.min(...precios)
+            : 0,
+        serviciosReales: serviciosPerfil,
+      };
+    })
+    .filter(
+      (perfil) => perfil.serviciosReales.length > 0
+    );
+
+  // UBICACIONES DISPONIBLES
+  const ubicaciones = [
+    ...new Set(
+      perfilesActualizados.flatMap((perfil) =>
+        perfil.serviciosReales
+          .map((item) => item.ubicacion)
+          .filter(Boolean)
+      )
+    ),
+  ].sort();
+
+  // CATEGORÍAS DISPONIBLES
+  const categorias = [
+    ...new Set(
+      perfilesActualizados.flatMap(
+        (perfil) => perfil.servicios
+      )
+    ),
+  ].sort();
+
+  // VALIDAR RANGO DE PRECIO
+  const coincideRangoPrecio = (precio) => {
+    const valor = Number(precio);
 
     if (rangoPrecio === "hasta-40000") {
-      coincidePrecio = perfil.precio <= 40000;
+      return valor <= 40000;
     }
 
     if (rangoPrecio === "40001-45000") {
-      coincidePrecio =
-        perfil.precio > 40000 &&
-        perfil.precio <= 45000;
+      return valor > 40000 && valor <= 45000;
     }
 
     if (rangoPrecio === "45001-60000") {
-      coincidePrecio =
-        perfil.precio > 45000 &&
-        perfil.precio <= 60000;
+      return valor > 45000 && valor <= 60000;
     }
 
     if (rangoPrecio === "mas-60000") {
-      coincidePrecio = perfil.precio > 60000;
+      return valor > 60000;
     }
 
-    const coincideDisponibilidad =
-      disponibilidad === "" ||
-      perfil.disponibilidad === disponibilidad;
+    return true;
+  };
 
-    return (
-      coincideBusqueda &&
-      coincideUbicacion &&
-      coincideServicio &&
-      coincidePrecio &&
-      coincideDisponibilidad
-    );
-  });
+  // FILTRAR PERFILES Y SERVICIOS
+  const perfilesFiltrados = perfilesActualizados
+    .map((perfil) => {
+      const textoBusqueda = busqueda
+        .trim()
+        .toLowerCase();
+
+      const coincidePerfil =
+        String(perfil.nombre || "")
+          .toLowerCase()
+          .includes(textoBusqueda) ||
+        String(perfil.descripcion || "")
+          .toLowerCase()
+          .includes(textoBusqueda);
+
+      const coincideDisponibilidad =
+        disponibilidad === "" ||
+        perfil.disponibilidad === disponibilidad;
+
+      if (!coincideDisponibilidad) {
+        return null;
+      }
+
+      const serviciosFiltrados =
+        perfil.serviciosReales.filter((item) => {
+          const coincideBusqueda =
+            coincidePerfil ||
+            String(item.nombre || "")
+              .toLowerCase()
+              .includes(textoBusqueda) ||
+            String(item.descripcion || "")
+              .toLowerCase()
+              .includes(textoBusqueda) ||
+            String(item.categoria || "")
+              .toLowerCase()
+              .includes(textoBusqueda);
+
+          const coincideUbicacion =
+            ubicacion === "" ||
+            item.ubicacion === ubicacion;
+
+          const coincideServicio =
+            servicio === "" ||
+            item.categoria === servicio;
+
+          const coincidePrecio =
+            coincideRangoPrecio(item.precio);
+
+          return (
+            coincideBusqueda &&
+            coincideUbicacion &&
+            coincideServicio &&
+            coincidePrecio
+          );
+        });
+
+      if (serviciosFiltrados.length === 0) {
+        return null;
+      }
+
+      const precios = serviciosFiltrados
+        .map((item) => Number(item.precio))
+        .filter(Number.isFinite);
+
+      return {
+        ...perfil,
+        servicios: [
+          ...new Set(
+            serviciosFiltrados
+              .map((item) => item.categoria)
+              .filter(Boolean)
+          ),
+        ],
+        precio:
+          precios.length > 0
+            ? Math.min(...precios)
+            : 0,
+      };
+    })
+    .filter(Boolean);
 
   const limpiarFiltros = () => {
     setBusqueda("");
@@ -76,23 +255,29 @@ function Feed() {
     setPrecioAbierto(false);
   };
 
+  const opcionesPrecio = [
+    { valor: "", texto: "Todos los precios" },
+    { valor: "hasta-40000", texto: "Hasta $40.000" },
+    {
+      valor: "40001-45000",
+      texto: "$40.001 a $45.000",
+    },
+    {
+      valor: "45001-60000",
+      texto: "$45.001 a $60.000",
+    },
+    {
+      valor: "mas-60000",
+      texto: "Más de $60.000",
+    },
+  ];
+
   const obtenerTextoPrecio = () => {
-    switch (rangoPrecio) {
-      case "hasta-40000":
-        return "Hasta $40.000";
-
-      case "40001-45000":
-        return "$40.001 a $45.000";
-
-      case "45001-60000":
-        return "$45.001 a $60.000";
-
-      case "mas-60000":
-        return "Más de $60.000";
-
-      default:
-        return "Todos los precios";
-    }
+    return (
+      opcionesPrecio.find(
+        (opcion) => opcion.valor === rangoPrecio
+      )?.texto || "Todos los precios"
+    );
   };
 
   return (
@@ -115,9 +300,9 @@ function Feed() {
             </h1>
 
             <p>
-              Explora perfiles cuidadosamente presentados y encuentra
-              experiencias según ubicación, disponibilidad, intereses
-              y presupuesto.
+              Explora perfiles cuidadosamente presentados y
+              encuentra experiencias según ubicación,
+              disponibilidad, intereses y presupuesto.
             </p>
 
             <div className="feed-hero-detalles d-flex flex-wrap justify-content-center gap-3">
@@ -152,6 +337,7 @@ function Feed() {
               </div>
 
               <div className="row g-3">
+
                 {/* BUSCADOR */}
                 <div className="col-12">
                   <label
@@ -194,13 +380,11 @@ function Feed() {
                       Todas las ubicaciones
                     </option>
 
-                    <option value="Valdivia">
-                      Valdivia
-                    </option>
-
-                    <option value="Temuco">
-                      Temuco
-                    </option>
+                    {ubicaciones.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -225,25 +409,11 @@ function Feed() {
                       Todos los servicios
                     </option>
 
-                    <option value="Acompañamiento">
-                      Acompañamiento
-                    </option>
-
-                    <option value="Eventos">
-                      Eventos
-                    </option>
-
-                    <option value="Cena">
-                      Cena
-                    </option>
-
-                    <option value="Compañía">
-                      Compañía
-                    </option>
-
-                    <option value="Experiencias">
-                      Experiencias
-                    </option>
+                    {categorias.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -275,7 +445,6 @@ function Feed() {
                     <option value="Disponible esta semana">
                       Disponible esta semana
                     </option>
-
                   </select>
                 </div>
 
@@ -313,91 +482,28 @@ function Feed() {
 
                     {precioAbierto && (
                       <div className="precio-dropdown-menu">
-                        <label className="precio-radio">
-                          <input
-                            type="radio"
-                            name="rango-precio"
-                            value=""
-                            checked={rangoPrecio === ""}
-                            onChange={() =>
-                              seleccionarPrecio("")
-                            }
-                          />
+                        {opcionesPrecio.map((opcion) => (
+                          <label
+                            key={opcion.valor}
+                            className="precio-radio"
+                          >
+                            <input
+                              type="radio"
+                              name="rango-precio"
+                              value={opcion.valor}
+                              checked={
+                                rangoPrecio === opcion.valor
+                              }
+                              onChange={() =>
+                                seleccionarPrecio(
+                                  opcion.valor
+                                )
+                              }
+                            />
 
-                          <span>Todos los precios</span>
-                        </label>
-
-                        <label className="precio-radio">
-                          <input
-                            type="radio"
-                            name="rango-precio"
-                            value="hasta-40000"
-                            checked={
-                              rangoPrecio === "hasta-40000"
-                            }
-                            onChange={() =>
-                              seleccionarPrecio(
-                                "hasta-40000"
-                              )
-                            }
-                          />
-
-                          <span>Hasta $40.000</span>
-                        </label>
-
-                        <label className="precio-radio">
-                          <input
-                            type="radio"
-                            name="rango-precio"
-                            value="40001-45000"
-                            checked={
-                              rangoPrecio === "40001-45000"
-                            }
-                            onChange={() =>
-                              seleccionarPrecio(
-                                "40001-45000"
-                              )
-                            }
-                          />
-
-                          <span>$40.001 a $45.000</span>
-                        </label>
-
-                        <label className="precio-radio">
-                          <input
-                            type="radio"
-                            name="rango-precio"
-                            value="45001-60000"
-                            checked={
-                              rangoPrecio === "45001-60000"
-                            }
-                            onChange={() =>
-                              seleccionarPrecio(
-                                "45001-60000"
-                              )
-                            }
-                          />
-
-                          <span>$45.001 a $60.000</span>
-                        </label>
-
-                        <label className="precio-radio">
-                          <input
-                            type="radio"
-                            name="rango-precio"
-                            value="mas-60000"
-                            checked={
-                              rangoPrecio === "mas-60000"
-                            }
-                            onChange={() =>
-                              seleccionarPrecio(
-                                "mas-60000"
-                              )
-                            }
-                          />
-
-                          <span>Más de $60.000</span>
-                        </label>
+                            <span>{opcion.texto}</span>
+                          </label>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -406,6 +512,7 @@ function Feed() {
             </div>
           </div>
 
+          {/* PERFILES DISPONIBLES */}
           <section className="feed-perfiles">
             <div className="feed-perfiles-encabezado d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
               <div>
@@ -416,51 +523,81 @@ function Feed() {
                 <h2>Perfiles disponibles</h2>
 
                 <p>
-                  {perfilesFiltrados.length}{" "}
-                  {perfilesFiltrados.length === 1
-                    ? "perfil encontrado"
-                    : "perfiles encontrados"}
+                  {cargando
+                    ? "Cargando perfiles..."
+                    : `${perfilesFiltrados.length} ${
+                        perfilesFiltrados.length === 1
+                          ? "perfil encontrado"
+                          : "perfiles encontrados"
+                      }`}
                 </p>
               </div>
             </div>
 
-            {perfilesFiltrados.length > 0 ? (
-              <div className="row g-4">
-                {perfilesFiltrados.map((perfil) => (
-                  <div
-                    key={perfil.id}
-                    className="col-12 col-md-6 col-lg-4"
-                  >
-                    <TarjetaPerfil perfil={perfil} />
-                  </div>
-                ))}
+            {/* ERROR DE CONEXIÓN */}
+            {error && (
+              <div className="alert alert-danger" role="alert">
+                {error}
               </div>
-            ) : (
+            )}
+
+            {/* CARGANDO */}
+            {!error && cargando && (
               <div className="sin-resultados card border-0 shadow-sm">
                 <div className="card-body p-5 text-center">
-                  <span className="sin-resultados-icono">
-                    ✦
-                  </span>
-
-                  <h3>
-                    No encontramos coincidencias
-                  </h3>
-
-                  <p>
-                    Prueba modificando alguno de los filtros
-                    seleccionados.
-                  </p>
-
-                  <button
-                    type="button"
-                    className="btn boton-limpiar-vacio"
-                    onClick={limpiarFiltros}
-                  >
-                    Limpiar filtros
-                  </button>
+                  <p>Cargando servicios disponibles...</p>
                 </div>
               </div>
             )}
+
+            {/* MOSTRAR PERFILES */}
+            {!error &&
+              !cargando &&
+              perfilesFiltrados.length > 0 && (
+                <div className="row g-4">
+                  {perfilesFiltrados.map((perfil) => (
+                    <div
+                      key={perfil.id}
+                      className="col-12 col-md-6 col-lg-4"
+                    >
+                      <TarjetaPerfil perfil={perfil} />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            {/* SIN RESULTADOS */}
+            {!error &&
+              !cargando &&
+              perfilesFiltrados.length === 0 && (
+                <div className="sin-resultados card border-0 shadow-sm">
+                  <div className="card-body p-5 text-center">
+                    <span className="sin-resultados-icono">
+                      ✦
+                    </span>
+
+                    <h3>
+                      {perfilesActualizados.length === 0
+                        ? "No hay perfiles con servicios disponibles"
+                        : "No encontramos coincidencias"}
+                    </h3>
+
+                    <p>
+                      {perfilesActualizados.length === 0
+                        ? "Todavía no hay servicios asociados a los perfiles disponibles."
+                        : "Prueba modificando alguno de los filtros seleccionados."}
+                    </p>
+
+                    <button
+                      type="button"
+                      className="btn boton-limpiar-vacio"
+                      onClick={limpiarFiltros}
+                    >
+                      Limpiar filtros
+                    </button>
+                  </div>
+                </div>
+              )}
           </section>
         </section>
       </main>
