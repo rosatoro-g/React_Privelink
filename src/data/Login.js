@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { API_URL } from "./apiUrl";
+import { rutaPerfil } from "./RutasPerfil";
 
 // =========================================================
 // RUTAS SEGÚN ROL
@@ -186,6 +187,7 @@ export function useLogin() {
       // ===================================================
 
       let perfilId = null;
+      let apodoPublico;
 
       if (
         datos.rol ===
@@ -203,13 +205,8 @@ export function useLogin() {
                 datos.correo?.toLowerCase()
           );
 
-        /*
-         * Si es un colaborador antiguo
-         * que no tiene perfil local,
-         * mantenemos perfil 1 como fallback.
-         */
-        perfilId =
-          perfilUsuario?.id || 1;
+        perfilId = datos.id;
+        apodoPublico = datos.apodoPublico || perfilUsuario?.nombre;
       }
 
       // ===================================================
@@ -228,6 +225,7 @@ export function useLogin() {
           datos.rol,
 
         perfilId,
+        apodoPublico,
 
         token:
           datos.token,
@@ -276,7 +274,7 @@ export function useLogin() {
         "COLABORADOR"
       ) {
         navigate(
-          `/perfil/${perfilId}`,
+          rutaPerfil({ propietarioId: datos.id, nombre: apodoPublico }),
           {
             replace: true,
           }

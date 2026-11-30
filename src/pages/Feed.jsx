@@ -91,7 +91,7 @@ function Feed() {
         ...perfiles,
         ...obtenerPerfilesLocales(),
       ].map(
-        (perfil) => [String(perfil.id), perfil]
+        (perfil) => [perfil.propietarioId ? `propietario:${perfil.propietarioId}` : String(perfil.id), perfil]
       )
     ).values()
   );
@@ -100,8 +100,9 @@ function Feed() {
   const perfilesActualizados = perfilesCombinados
     .map((perfil) => {
       const serviciosPerfil = serviciosBackend.filter(
-        (item) =>
-          String(item.perfilId) === String(perfil.id)
+        (item) => perfil.propietarioId
+          ? String(item.propietarioId) === String(perfil.propietarioId)
+          : !item.propietarioId && String(item.perfilId) === String(perfil.id)
       );
 
       const categorias = [
@@ -545,7 +546,7 @@ function Feed() {
                 <div className="row g-4">
                   {perfilesFiltrados.map((perfil) => (
                     <div
-                      key={perfil.id}
+                      key={perfil.propietarioId || perfil.id}
                       className="col-12 col-md-6 col-lg-4"
                     >
                       <TarjetaPerfil perfil={perfil} />

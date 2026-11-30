@@ -60,6 +60,21 @@ function renderizarFeed() {
 }
 
 describe("Feed", () => {
+  test("separa las cuentas aunque sus servicios antiguos usen el mismo perfil de ejemplo", async () => {
+    obtenerServicios.mockResolvedValue([
+      { ...serviciosPrueba[0], propietarioId: "cuenta-a", nombrePublicoColaborador: "Vale" },
+      { ...serviciosPrueba[1], perfilId: 1, propietarioId: "cuenta-b", nombrePublicoColaborador: "Vale" },
+    ]);
+
+    renderizarFeed();
+
+    const enlaces = await screen.findAllByRole("link", { name: /ver perfil/i });
+    expect(enlaces.map((enlace) => enlace.getAttribute("href"))).toEqual([
+      "/perfil/vale--cuenta-a",
+      "/perfil/vale--cuenta-b",
+    ]);
+  });
+
   test("muestra servicios de perfiles registrados en otro navegador", async () => {
     obtenerServicios.mockResolvedValue([
       { ...serviciosPrueba[0], perfilId: "987654321" },

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { rutaPerfil } from "../data/RutasPerfil";
 
 function TarjetaPerfil({ perfil }) {
   return (
@@ -41,7 +42,7 @@ function TarjetaPerfil({ perfil }) {
 
         <div className="tarjeta-footer mt-auto">
           <Link
-            to={`/perfil/${perfil.id}`}
+            to={rutaPerfil(perfil)}
             className="btn boton-perfil"
           >
             Ver perfil

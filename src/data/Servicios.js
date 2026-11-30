@@ -9,6 +9,7 @@ import servicioBoda from "../assets/img/servicio-boda.jpg";
 // =========================================================
 
 import { API_URL as API_BASE_URL } from "./apiUrl";
+import { leerSesion } from "./RutasPerfil";
 
 const API_URL = `${API_BASE_URL}/api/servicios`;
 
@@ -173,6 +174,15 @@ export async function obtenerServiciosPorPerfil(
     : [];
 }
 
+export async function obtenerServiciosPorPropietario(propietarioId) {
+  const respuesta = await fetch(
+    `${API_URL}?propietarioId=${encodeURIComponent(propietarioId)}`,
+    { headers: obtenerHeaders() }
+  );
+  const datos = await procesarRespuesta(respuesta);
+  return Array.isArray(datos) ? datos : [];
+}
+
 // =========================================================
 // OBTENER SERVICIO POR ID
 // =========================================================
@@ -252,7 +262,10 @@ async function obtenerDatosPublicosColaborador(servicio) {
     const perfiles = JSON.parse(
       localStorage.getItem("privelink_perfiles_colaborador") || "[]"
     );
-    perfil = perfiles.find((item) => String(item.id) === String(servicio.perfilId));
+    const usuarioId = leerSesion()?.id;
+    perfil = perfiles.find((item) => usuarioId
+      ? String(item.usuarioId) === String(usuarioId)
+      : String(item.id) === String(servicio.perfilId));
   } catch {
     perfil = undefined;
   }

@@ -1,15 +1,17 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
 import TarjetaServicio from "../components/TarjetaServicio";
 
 import perfiles from "../data/Perfiles";
 import { perfilDesdeServicio } from "../data/PerfilDesdeServicio";
+import { leerSesion, propietarioDesdeRuta, rutaPerfil } from "../data/RutasPerfil";
 
 import {
   obtenerServiciosPorPerfil,
+  obtenerServiciosPorPropietario,
   eliminarServicio,
 } from "../data/Servicios";
 
@@ -34,18 +36,24 @@ function Perfil() {
   const { id } = useParams();
 
   const perfilId = String(id);
+  const propietarioId = propietarioDesdeRuta(perfilId);
+  const sesion = leerSesion();
+  const usuarioId = sesion?.id;
+  const rolUsuario = localStorage.getItem("rol_usuario") || "cliente";
+  const esMiCuenta = rolUsuario === "colaborador" && propietarioId !== null &&
+    String(usuarioId) === propietarioId;
 
   // BUSCAR PERFIL
   const perfilesLocales = obtenerPerfilesLocales();
 
   const perfilLocal = perfilesLocales.find(
-    (perfilActual) =>
-      String(perfilActual.id) === perfilId
+    (perfilActual) => propietarioId
+      ? esMiCuenta && String(perfilActual.usuarioId) === propietarioId
+      : String(perfilActual.id) === perfilId
   );
 
   const perfilDemo = perfiles.find(
-    (perfilActual) =>
-      String(perfilActual.id) === perfilId
+    (perfilActual) => !propietarioId && String(perfilActual.id) === perfilId
   );
 
   // ESTADOS
@@ -53,19 +61,24 @@ function Perfil() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const serviciosDelPerfil = serviciosPerfil.filter(
-    (servicio) => String(servicio.perfilId) === perfilId
+    (servicio) => propietarioId
+      ? String(servicio.propietarioId) === propietarioId
+      : String(servicio.perfilId) === perfilId
   );
   const servicioDelPerfil = serviciosDelPerfil.find(
     (servicio) => servicio.nombrePublicoColaborador && servicio.fotoPublicaColaborador
   ) || serviciosDelPerfil.find(
     (servicio) => servicio.nombrePublicoColaborador
   ) || serviciosDelPerfil[0];
-  const perfil = perfilLocal || perfilDemo ||
-    (servicioDelPerfil && perfilDesdeServicio(servicioDelPerfil));
-
-  // SESIÓN Y PERMISOS
-  const rolUsuario =
-    localStorage.getItem("rol_usuario") || "cliente";
+  const perfilPublicado = servicioDelPerfil && perfilDesdeServicio(servicioDelPerfil);
+  const perfilPropio = esMiCuenta ? {
+    ...perfilLocal,
+    nombre: perfilLocal?.nombre || sesion.apodoPublico || sesion.nombre || "Mi perfil",
+    id: propietarioId,
+  } : null;
+  const perfil = propietarioId
+    ? (servicioDelPerfil?.nombrePublicoColaborador ? perfilPublicado : perfilPropio || perfilPublicado)
+    : perfilLocal || perfilDemo || perfilPublicado;
 
   const perfilUsuarioId =
     localStorage.getItem("perfil_usuario_id");
@@ -73,19 +86,13 @@ function Perfil() {
   const perfilLocalPropio =
     perfilUsuarioId !== null &&
     String(perfilUsuarioId) === perfilId;
-  let usuarioId;
-  try {
-    usuarioId = JSON.parse(localStorage.getItem("privelink_sesion") || "null")?.id;
-  } catch {
-    usuarioId = undefined;
-  }
   const puedeAdministrarServicio = (servicio) =>
     rolUsuario === "colaborador" &&
     (servicio.propietarioId
       ? Boolean(usuarioId) && String(servicio.propietarioId) === String(usuarioId)
       : perfilLocalPropio);
   const esPropietaria = rolUsuario === "colaborador" &&
-    (perfilLocalPropio || serviciosDelPerfil.some(puedeAdministrarServicio));
+    (esMiCuenta || (!usuarioId && perfilLocalPropio) || serviciosDelPerfil.some(puedeAdministrarServicio));
 
   // CARGAR SERVICIOS REALES DEL BACKEND
   useEffect(() => {
@@ -97,8 +104,9 @@ function Perfil() {
         setError("");
         setServiciosPerfil([]);
 
-        const servicios =
-          await obtenerServiciosPorPerfil(perfilId);
+        const servicios = propietarioId
+          ? await obtenerServiciosPorPropietario(propietarioId)
+          : await obtenerServiciosPorPerfil(perfilId);
 
         if (activo) {
           setServiciosPerfil(
@@ -131,11 +139,11 @@ function Perfil() {
     return () => {
       activo = false;
     };
-  }, [perfilId]);
+  }, [perfilId, propietarioId]);
 
   // ELIMINAR SERVICIO: SOLO PROPIETARIA
   async function manejarEliminar(servicioId) {
-    const servicio = serviciosPerfil.find((item) => String(item.id) === String(servicioId));
+    const servicio = serviciosDelPerfil.find((item) => String(item.id) === String(servicioId));
     if (!servicio || !puedeAdministrarServicio(servicio)) {
       return;
     }
@@ -172,6 +180,48 @@ function Perfil() {
     }
   }
 
+  if (usuarioId && rolUsuario === "colaborador" && perfilId === "1" && perfilLocalPropio) {
+    return <Navigate to={rutaPerfil({ propietarioId: usuarioId, nombre: sesion.apodoPublico })} replace />;
+  }
+
+  if (!propietarioId && !cargando) {
+    const perfilesAnteriores = new Map();
+    for (const servicio of serviciosDelPerfil) {
+      if (servicio.propietarioId && (!perfilesAnteriores.has(servicio.propietarioId) || servicio.nombrePublicoColaborador)) {
+        perfilesAnteriores.set(servicio.propietarioId, perfilDesdeServicio(servicio));
+      }
+    }
+    const destinos = [...perfilesAnteriores.values()];
+    if (destinos.length === 1) {
+      return <Navigate to={rutaPerfil(destinos[0])} replace />;
+    }
+    if (destinos.length > 1) {
+      return (
+        <>
+          <Navbar />
+          <main className="perfil-page">
+            <div className="perfil-container">
+              <h1>Perfiles asociados al enlace anterior</h1>
+              <ul>
+                {destinos.map((destino) => (
+                  <li key={destino.propietarioId}>
+                    <Link to={rutaPerfil(destino)}>{destino.nombre}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </main>
+        </>
+      );
+    }
+  }
+
+  const apodo = servicioDelPerfil?.nombrePublicoColaborador ||
+    (esMiCuenta && (perfilLocal?.nombre || sesion.apodoPublico));
+  if (propietarioId && apodo && !cargando && rutaPerfil({ propietarioId, nombre: apodo }) !== `/perfil/${perfilId}`) {
+    return <Navigate to={rutaPerfil({ propietarioId, nombre: apodo })} replace />;
+  }
+
   // PERFIL NO ENCONTRADO
   if (!perfil) {
     return (
@@ -198,7 +248,7 @@ function Perfil() {
   }
 
   // CALCULAR PRECIO DESDE LOS SERVICIOS REALES
-  const precios = serviciosPerfil
+  const precios = serviciosDelPerfil
     .map((servicio) => Number(servicio.precio))
     .filter(Number.isFinite);
 
@@ -210,7 +260,7 @@ function Perfil() {
   // OBTENER CATEGORÍAS REALES
   const experiencias = [
     ...new Set(
-      serviciosPerfil
+      serviciosDelPerfil
         .map((servicio) => servicio.categoria)
         .filter(Boolean)
     ),
@@ -229,11 +279,11 @@ function Perfil() {
               <section className="perfil-card">
                 <div className="perfil-portada">
                   <div className="perfil-imagen-wrap">
-                    <img
+                    {perfil.imagen && <img
                       src={perfil.imagen}
                       alt={`Foto de ${perfil.nombre}`}
                       className="perfil-imagen"
-                    />
+                    />}
                   </div>
 
                   <div className="perfil-portada-degradado"></div>
@@ -334,7 +384,7 @@ function Perfil() {
                       <strong>
                         {cargando
                           ? "..."
-                          : serviciosPerfil.length}
+                          : serviciosDelPerfil.length}
                       </strong>
                     </div>
 
@@ -376,7 +426,7 @@ function Perfil() {
                 {/* SOLO COLABORADORA PROPIETARIA */}
                 {esPropietaria && (
                   <Link
-                    to={`/agregar-servicio?perfil=${perfil.id}`}
+                    to={`/agregar-servicio?perfil=${encodeURIComponent(propietarioId || perfil.id)}`}
                     className="boton-agregar-servicio"
                   >
                     <span>+</span>
@@ -402,9 +452,9 @@ function Perfil() {
               {/* MOSTRAR SERVICIOS REALES */}
               {!error &&
                 !cargando &&
-                serviciosPerfil.length > 0 && (
+                serviciosDelPerfil.length > 0 && (
                   <div className="perfil-servicios-grid">
-                    {serviciosPerfil.map((servicio) => (
+                    {serviciosDelPerfil.map((servicio) => (
                       <TarjetaServicio
                         key={servicio.id}
                         servicio={servicio}
@@ -423,7 +473,7 @@ function Perfil() {
               {/* SIN SERVICIOS */}
               {!error &&
                 !cargando &&
-                serviciosPerfil.length === 0 && (
+                serviciosDelPerfil.length === 0 && (
                   <div className="sin-servicios">
                     <p>
                       {esPropietaria

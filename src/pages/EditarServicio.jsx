@@ -1,5 +1,6 @@
 import ImagenServicio from "../components/ImagenServicio";
 import DatosPublicosColaborador from "../components/DatosPublicosColaborador";
+import { rutaPerfil } from "../data/RutasPerfil";
 import {
   useEffect,
   useState,
@@ -202,7 +203,11 @@ function EditarServicio() {
       );
 
       navigate(
-        `/perfil/${servicio.perfilId}`,
+        rutaPerfil({
+          id: servicio.perfilId,
+          propietarioId: servicio.propietarioId,
+          nombre: formulario.nombrePublicoColaborador,
+        }),
         {
           replace: true,
         }
@@ -445,7 +450,11 @@ function EditarServicio() {
             <div className="acciones-formulario">
 
               <Link
-                to={`/perfil/${servicio.perfilId}`}
+                to={rutaPerfil({
+                  id: servicio.perfilId,
+                  propietarioId: servicio.propietarioId,
+                  nombre: servicio.nombrePublicoColaborador,
+                })}
                 className="boton-cancelar"
               >
                 Cancelar

@@ -317,6 +317,7 @@ export default function RegistroColaborador() {
               JSON.stringify({
                 nombre:
                   formData.nombre.trim(),
+                apodoPublico: formData.apodo.trim(),
 
                 correo:
                   formData.correo
@@ -367,8 +368,7 @@ export default function RegistroColaborador() {
       // 3. CREAR PERFIL LOCAL ASOCIADO AL USUARIO
       // ===============================================
 
-      const perfilId =
-        Date.now();
+      const perfilId = datos.id;
 
       const nuevoPerfil = {
         id:
@@ -649,6 +649,7 @@ export default function RegistroColaborador() {
                     <input
                       type="text"
                       id="apodo"
+                      maxLength={100}
                       placeholder="Ej: Sofi"
                       value={
                         formData.apodo

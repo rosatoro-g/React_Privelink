@@ -3,6 +3,7 @@ import {
   Link,
   useLocation,
 } from "react-router-dom";
+import { leerSesion, propietarioDesdeRuta, rutaPerfil } from "../data/RutasPerfil";
 
 function Navbar() {
   const location = useLocation();
@@ -10,15 +11,11 @@ function Navbar() {
   const rolUsuario =
     localStorage.getItem("rol_usuario") || "cliente";
 
-  const perfilUsuarioId =
-    localStorage.getItem("perfil_usuario_id");
-
-  const esColaborador =
-    rolUsuario === "colaborador" &&
-    Boolean(perfilUsuarioId);
+  const sesion = leerSesion();
+  const esColaborador = rolUsuario === "colaborador" && Boolean(sesion?.id);
 
   const rutaMiPerfil = esColaborador
-    ? `/perfil/${perfilUsuarioId}`
+    ? rutaPerfil({ propietarioId: sesion.id, nombre: sesion.apodoPublico })
     : null;
 
   // ELIMINAR LOS DATOS DE LA SESIÓN
@@ -50,7 +47,7 @@ function Navbar() {
             <Link
               to={rutaMiPerfil}
               className={`navbar-link ${
-                location.pathname === rutaMiPerfil
+                propietarioDesdeRuta(location.pathname) === String(sesion.id)
                   ? "navbar-link-activo"
                   : ""
               }`}

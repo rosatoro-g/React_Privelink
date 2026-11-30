@@ -10,6 +10,7 @@ import {
 
 import Navbar from "../components/Navbar";
 import perfiles from "../data/Perfiles";
+import { leerSesion, rutaPerfil } from "../data/RutasPerfil";
 
 import {
   crearServicio,
@@ -44,9 +45,8 @@ function AgregarServicio() {
   const [searchParams] =
     useSearchParams();
 
-  const perfilId = Number(
-    searchParams.get("perfil") || 1
-  );
+  const sesion = leerSesion();
+  const perfilId = sesion?.id || searchParams.get("perfil") || "";
 
   // =====================================================
   // BUSCAR PERFIL
@@ -57,21 +57,25 @@ function AgregarServicio() {
 
   const perfilLocal =
     perfilesLocales.find(
-      (perfilActual) =>
-        Number(perfilActual.id) ===
-        perfilId
+      (perfilActual) => sesion?.id
+        ? String(perfilActual.usuarioId) === String(sesion.id)
+        : String(perfilActual.id) === perfilId
     );
 
   const perfilDemo =
     perfiles.find(
-      (perfilActual) =>
-        Number(perfilActual.id) ===
-        perfilId
+      (perfilActual) => !sesion?.id && String(perfilActual.id) === perfilId
     );
 
   const perfil =
     perfilLocal ||
-    perfilDemo;
+    perfilDemo ||
+    (sesion?.id && { nombre: sesion.nombre || "Mi perfil" });
+  const enlacePerfil = rutaPerfil({
+    id: perfilId,
+    propietarioId: sesion?.id,
+    nombre: perfilLocal?.nombre || sesion?.apodoPublico,
+  });
 
   // =====================================================
   // FORMULARIO
@@ -88,7 +92,7 @@ function AgregarServicio() {
     ubicacion:
       perfil?.ubicacion || "",
     imagen: "evento",
-    nombrePublicoColaborador: perfilLocal?.nombre || "",
+    nombrePublicoColaborador: perfilLocal?.nombre || sesion?.apodoPublico || "",
     descripcionPublicaColaborador: perfilLocal?.descripcion || "",
   });
 
@@ -169,7 +173,11 @@ function AgregarServicio() {
       });
 
       navigate(
-        `/perfil/${perfilId}`,
+        rutaPerfil({
+          id: perfilId,
+          propietarioId: sesion?.id,
+          nombre: formulario.nombrePublicoColaborador || sesion?.apodoPublico,
+        }),
         {
           replace: true,
         }
@@ -440,7 +448,7 @@ function AgregarServicio() {
             <div className="acciones-formulario">
 
               <Link
-                to={`/perfil/${perfilId}`}
+                to={enlacePerfil}
                 className="boton-cancelar"
               >
                 Cancelar
