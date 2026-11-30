@@ -190,10 +190,48 @@ export async function obtenerServicioPorId(id) {
 export function obtenerImagenServicio(
   nombreImagen
 ) {
+  if (typeof nombreImagen === "string" && nombreImagen.startsWith("data:image/jpeg;base64,")) {
+    return nombreImagen;
+  }
   return (
     imagenes[nombreImagen] ||
     servicioEvento
   );
+}
+
+async function comprimirFoto(origen) {
+  const imagen = new Image();
+  imagen.src = origen;
+  try {
+    await imagen.decode();
+  } catch {
+    throw new Error("No se pudo abrir la foto. Elige otra imagen.");
+  }
+  const escala = Math.min(1, 480 / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+  canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+  const contexto = canvas.getContext("2d");
+  if (!contexto) throw new Error("No fue posible procesar la imagen.");
+  contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+  const foto = canvas.toDataURL("image/jpeg", 0.72);
+  if (!foto.startsWith("data:image/jpeg;base64,") || foto.length > 200_000) {
+    throw new Error("La imagen es demasiado grande. Elige otra foto.");
+  }
+  return foto;
+}
+
+async function prepararImagenServicio(imagen) {
+  if (!(imagen instanceof File)) return imagen;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(imagen.type)) {
+    throw new Error("Elige una foto JPG, PNG o WebP.");
+  }
+  const origen = URL.createObjectURL(imagen);
+  try {
+    return await comprimirFoto(origen);
+  } finally {
+    URL.revokeObjectURL(origen);
+  }
 }
 
 // =========================================================
@@ -220,21 +258,7 @@ async function obtenerDatosPublicosColaborador(perfilId) {
   }
 
   try {
-    const imagen = new Image();
-    imagen.src = perfil.imagen;
-    await imagen.decode();
-    const escala = Math.min(1, 480 / Math.max(imagen.naturalWidth, imagen.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
-    canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
-    const contexto = canvas.getContext("2d");
-    if (contexto) {
-      contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
-      const foto = canvas.toDataURL("image/jpeg", 0.72);
-      if (foto.startsWith("data:image/jpeg;base64,") && foto.length <= 200_000) {
-        datos.fotoPublicaColaborador = foto;
-      }
-    }
+    datos.fotoPublicaColaborador = await comprimirFoto(perfil.imagen);
   } catch {
     return datos;
   }
@@ -260,8 +284,7 @@ export async function crearServicio(
     ),
     ubicacion:
       nuevoServicio.ubicacion.trim(),
-    imagen:
-      nuevoServicio.imagen,
+    imagen: await prepararImagenServicio(nuevoServicio.imagen),
   };
 
   const respuesta = await fetch(
@@ -302,8 +325,7 @@ export async function actualizarServicio(
     ),
     ubicacion:
       datosActualizados.ubicacion.trim(),
-    imagen:
-      datosActualizados.imagen,
+    imagen: await prepararImagenServicio(datosActualizados.imagen),
   };
 
   const respuesta = await fetch(

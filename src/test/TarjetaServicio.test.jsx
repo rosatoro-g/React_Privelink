@@ -19,6 +19,16 @@ import {
 import TarjetaServicio from "../components/TarjetaServicio";
 
 describe("TarjetaServicio", () => {
+  test("muestra la foto guardada del servicio", () => {
+    const imagen = "data:image/jpeg;base64,AA==";
+    render(
+      <MemoryRouter>
+        <TarjetaServicio servicio={{ nombre: "Paseo", imagen, precio: 1000 }} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole("img", { name: "Paseo" })).toHaveAttribute("src", imagen);
+  });
+
   test(
     "ejecuta onEliminar al presionar el botón eliminar",
     async () => {

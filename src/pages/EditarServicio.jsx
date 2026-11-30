@@ -1,3 +1,4 @@
+import ImagenServicio from "../components/ImagenServicio";
 import {
   useEffect,
   useState,
@@ -422,43 +423,11 @@ function EditarServicio() {
               />
             </div>
 
-            <div className="campo-formulario campo-completo">
-              <label htmlFor="imagen">
-                Imagen de referencia
-              </label>
-
-              <select
-                id="imagen"
-                name="imagen"
-                value={
-                  formulario.imagen
-                }
-                onChange={
-                  manejarCambio
-                }
-                disabled={guardando}
-              >
-                <option value="evento">
-                  Evento
-                </option>
-
-                <option value="cena">
-                  Cena
-                </option>
-
-                <option value="cine">
-                  Cine
-                </option>
-
-                <option value="concierto">
-                  Concierto
-                </option>
-
-                <option value="boda">
-                  Boda
-                </option>
-              </select>
-            </div>
+            <ImagenServicio
+              imagen={formulario.imagen}
+              onChange={(imagen) => setFormulario((anterior) => ({ ...anterior, imagen }))}
+              disabled={guardando}
+            />
 
             <div className="acciones-formulario">
 
