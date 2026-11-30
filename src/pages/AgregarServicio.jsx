@@ -15,8 +15,29 @@ import {
 
 import "../styles/Servicio.css";
 
+// =========================================================
+// OBTENER PERFILES CREADOS POR COLABORADORES
+// =========================================================
+
+function obtenerPerfilesLocales() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(
+        "privelink_perfiles_colaborador"
+      ) || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
+// =========================================================
+// COMPONENTE
+// =========================================================
+
 function AgregarServicio() {
-  const navigate = useNavigate();
+  const navigate =
+    useNavigate();
 
   const [searchParams] =
     useSearchParams();
@@ -25,27 +46,61 @@ function AgregarServicio() {
     searchParams.get("perfil") || 1
   );
 
-  const perfil = perfiles.find(
-    (perfilActual) =>
-      perfilActual.id === perfilId
-  );
+  // =====================================================
+  // BUSCAR PERFIL
+  // =====================================================
 
-  const [formulario, setFormulario] =
-    useState({
-      nombre: "",
-      categoria: "",
-      descripcion: "",
-      precio: "",
-      ubicacion:
-        perfil?.ubicacion || "",
-      imagen: "evento",
-    });
+  const perfilesLocales =
+    obtenerPerfilesLocales();
 
-  const [error, setError] =
-    useState("");
+  const perfilLocal =
+    perfilesLocales.find(
+      (perfilActual) =>
+        Number(perfilActual.id) ===
+        perfilId
+    );
 
-  const [guardando, setGuardando] =
-    useState(false);
+  const perfilDemo =
+    perfiles.find(
+      (perfilActual) =>
+        Number(perfilActual.id) ===
+        perfilId
+    );
+
+  const perfil =
+    perfilLocal ||
+    perfilDemo;
+
+  // =====================================================
+  // FORMULARIO
+  // =====================================================
+
+  const [
+    formulario,
+    setFormulario,
+  ] = useState({
+    nombre: "",
+    categoria: "",
+    descripcion: "",
+    precio: "",
+    ubicacion:
+      perfil?.ubicacion || "",
+    imagen: "evento",
+  });
+
+  const [
+    error,
+    setError,
+  ] = useState("");
+
+  const [
+    guardando,
+    setGuardando,
+  ] = useState(false);
+
+  // =====================================================
+  // CAMBIAR CAMPO
+  // =====================================================
 
   function manejarCambio(evento) {
     const {
@@ -59,7 +114,13 @@ function AgregarServicio() {
         [name]: value,
       })
     );
+
+    setError("");
   }
+
+  // =====================================================
+  // GUARDAR SERVICIO
+  // =====================================================
 
   async function manejarSubmit(
     evento
@@ -83,7 +144,9 @@ function AgregarServicio() {
     }
 
     if (
-      Number(formulario.precio) <= 0
+      Number(
+        formulario.precio
+      ) <= 0
     ) {
       setError(
         "El precio debe ser mayor a $0."
@@ -106,6 +169,7 @@ function AgregarServicio() {
           replace: true,
         }
       );
+
     } catch (errorCrear) {
       console.error(
         "Error al crear servicio:",
@@ -116,10 +180,15 @@ function AgregarServicio() {
         errorCrear.message ||
           "No fue posible publicar el servicio."
       );
+
     } finally {
       setGuardando(false);
     }
   }
+
+  // =====================================================
+  // PERFIL NO ENCONTRADO
+  // =====================================================
 
   if (!perfil) {
     return (
@@ -127,6 +196,7 @@ function AgregarServicio() {
         <Navbar />
 
         <main className="servicio-no-encontrado">
+
           <h2>
             Perfil no encontrado
           </h2>
@@ -134,19 +204,26 @@ function AgregarServicio() {
           <Link to="/feed">
             Volver al feed
           </Link>
+
         </main>
       </>
     );
   }
+
+  // =====================================================
+  // INTERFAZ
+  // =====================================================
 
   return (
     <>
       <Navbar />
 
       <main className="agregar-servicio">
+
         <section className="agregar-servicio-contenedor">
 
           <div className="agregar-servicio-titulo">
+
             <p className="servicio-etiqueta">
               NUEVO SERVICIO
             </p>
@@ -163,6 +240,7 @@ function AgregarServicio() {
               </strong>
               .
             </p>
+
           </div>
 
           <form
@@ -178,7 +256,10 @@ function AgregarServicio() {
               </p>
             )}
 
+            {/* NOMBRE */}
+
             <div className="campo-formulario">
+
               <label htmlFor="nombre">
                 Nombre del servicio
               </label>
@@ -194,12 +275,18 @@ function AgregarServicio() {
                   manejarCambio
                 }
                 placeholder="Ej: Cena y compañía"
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
                 required
               />
+
             </div>
 
+            {/* CATEGORÍA */}
+
             <div className="campo-formulario">
+
               <label htmlFor="categoria">
                 Categoría
               </label>
@@ -213,12 +300,14 @@ function AgregarServicio() {
                 onChange={
                   manejarCambio
                 }
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
                 required
               >
+
                 <option value="">
-                  Selecciona una
-                  categoría
+                  Selecciona una categoría
                 </option>
 
                 <option value="Acompañamiento">
@@ -240,10 +329,15 @@ function AgregarServicio() {
                 <option value="Experiencias">
                   Experiencias
                 </option>
+
               </select>
+
             </div>
 
+            {/* DESCRIPCIÓN */}
+
             <div className="campo-formulario campo-completo">
+
               <label htmlFor="descripcion">
                 Descripción
               </label>
@@ -259,12 +353,18 @@ function AgregarServicio() {
                 }
                 placeholder="Describe brevemente la experiencia..."
                 rows="5"
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
                 required
               />
+
             </div>
 
+            {/* PRECIO */}
+
             <div className="campo-formulario">
+
               <label htmlFor="precio">
                 Precio
               </label>
@@ -281,12 +381,18 @@ function AgregarServicio() {
                   manejarCambio
                 }
                 placeholder="40000"
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
                 required
               />
+
             </div>
 
+            {/* UBICACIÓN */}
+
             <div className="campo-formulario">
+
               <label htmlFor="ubicacion">
                 Ubicación
               </label>
@@ -302,12 +408,18 @@ function AgregarServicio() {
                   manejarCambio
                 }
                 placeholder="Valdivia"
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
                 required
               />
+
             </div>
 
+            {/* IMAGEN */}
+
             <div className="campo-formulario campo-completo">
+
               <label htmlFor="imagen">
                 Imagen de referencia
               </label>
@@ -321,8 +433,11 @@ function AgregarServicio() {
                 onChange={
                   manejarCambio
                 }
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
               >
+
                 <option value="evento">
                   Evento
                 </option>
@@ -342,8 +457,12 @@ function AgregarServicio() {
                 <option value="boda">
                   Boda
                 </option>
+
               </select>
+
             </div>
+
+            {/* ACCIONES */}
 
             <div className="acciones-formulario">
 
@@ -357,7 +476,9 @@ function AgregarServicio() {
               <button
                 type="submit"
                 className="boton-guardar"
-                disabled={guardando}
+                disabled={
+                  guardando
+                }
               >
                 {guardando
                   ? "Publicando..."
@@ -365,8 +486,11 @@ function AgregarServicio() {
               </button>
 
             </div>
+
           </form>
+
         </section>
+
       </main>
     </>
   );
