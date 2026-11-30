@@ -56,6 +56,8 @@ function Perfil() {
     (servicio) => String(servicio.perfilId) === perfilId
   );
   const servicioDelPerfil = serviciosDelPerfil.find(
+    (servicio) => servicio.nombrePublicoColaborador && servicio.fotoPublicaColaborador
+  ) || serviciosDelPerfil.find(
     (servicio) => servicio.nombrePublicoColaborador
   ) || serviciosDelPerfil[0];
   const perfil = perfilLocal || perfilDemo ||

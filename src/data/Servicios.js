@@ -200,24 +200,52 @@ export function obtenerImagenServicio(
 // CREAR SERVICIO
 // =========================================================
 
-function obtenerNombrePublicoColaborador(perfilId) {
+async function obtenerDatosPublicosColaborador(perfilId) {
+  let perfil;
   try {
     const perfiles = JSON.parse(
       localStorage.getItem("privelink_perfiles_colaborador") || "[]"
     );
-    const perfil = perfiles.find((item) => String(item.id) === String(perfilId));
-    const nombre = perfil?.nombre?.trim();
-    return nombre ? nombre.slice(0, 100) : undefined;
+    perfil = perfiles.find((item) => String(item.id) === String(perfilId));
   } catch {
-    return undefined;
+    return {};
   }
+  if (!perfil) return {};
+
+  const datos = {
+    nombrePublicoColaborador: perfil.nombre?.trim().slice(0, 100) || undefined,
+  };
+  if (typeof perfil.imagen !== "string" || !perfil.imagen.startsWith("data:image/")) {
+    return datos;
+  }
+
+  try {
+    const imagen = new Image();
+    imagen.src = perfil.imagen;
+    await imagen.decode();
+    const escala = Math.min(1, 480 / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+    canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+    const contexto = canvas.getContext("2d");
+    if (contexto) {
+      contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+      const foto = canvas.toDataURL("image/jpeg", 0.72);
+      if (foto.startsWith("data:image/jpeg;base64,") && foto.length <= 200_000) {
+        datos.fotoPublicaColaborador = foto;
+      }
+    }
+  } catch {
+    return datos;
+  }
+  return datos;
 }
 
 export async function crearServicio(
   nuevoServicio
 ) {
   const servicio = {
-    nombrePublicoColaborador: obtenerNombrePublicoColaborador(nuevoServicio.perfilId),
+    ...(await obtenerDatosPublicosColaborador(nuevoServicio.perfilId)),
     perfilId: String(
       nuevoServicio.perfilId
     ),
@@ -259,7 +287,7 @@ export async function actualizarServicio(
   datosActualizados
 ) {
   const servicio = {
-    nombrePublicoColaborador: obtenerNombrePublicoColaborador(datosActualizados.perfilId),
+    ...(await obtenerDatosPublicosColaborador(datosActualizados.perfilId)),
     perfilId: String(
       datosActualizados.perfilId
     ),

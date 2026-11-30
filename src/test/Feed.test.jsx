@@ -76,14 +76,16 @@ describe("Feed", () => {
 
   test("muestra el nombre público aunque el perfil tenga servicios antiguos", async () => {
     const servicio = { ...serviciosPrueba[0], perfilId: "987654321" };
+    const foto = "data:image/jpeg;base64,AA==";
     obtenerServicios.mockResolvedValue([
-      { ...servicio, nombrePublicoColaborador: "Sofi" },
-      { ...servicio, id: "102" },
+      { ...servicio, nombrePublicoColaborador: "Sofi", fotoPublicaColaborador: foto },
+      { ...servicio, id: "102", nombrePublicoColaborador: "Sofi" },
     ]);
 
     renderizarFeed();
 
     expect(await screen.findByRole("heading", { name: "Sofi" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Foto de Sofi" })).toHaveAttribute("src", foto);
   });
 
   test("renderiza los tres perfiles disponibles", async () => {

@@ -83,7 +83,10 @@ function Feed() {
           .filter((servicio) => servicio.perfilId && !servicio.nombrePublicoColaborador)
           .map(perfilDesdeServicio),
         ...serviciosBackend
-          .filter((servicio) => servicio.perfilId && servicio.nombrePublicoColaborador)
+          .filter((servicio) => servicio.perfilId && servicio.nombrePublicoColaborador && !servicio.fotoPublicaColaborador)
+          .map(perfilDesdeServicio),
+        ...serviciosBackend
+          .filter((servicio) => servicio.perfilId && servicio.nombrePublicoColaborador && servicio.fotoPublicaColaborador)
           .map(perfilDesdeServicio),
         ...perfiles,
         ...obtenerPerfilesLocales(),
