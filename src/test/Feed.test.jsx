@@ -78,7 +78,12 @@ describe("Feed", () => {
     const servicio = { ...serviciosPrueba[0], perfilId: "987654321" };
     const foto = "data:image/jpeg;base64,AA==";
     obtenerServicios.mockResolvedValue([
-      { ...servicio, nombrePublicoColaborador: "Sofi", fotoPublicaColaborador: foto },
+      {
+        ...servicio,
+        nombrePublicoColaborador: "Sofi",
+        fotoPublicaColaborador: foto,
+        descripcionPublicaColaborador: "Me gusta caminar por la ciudad.",
+      },
       { ...servicio, id: "102", nombrePublicoColaborador: "Sofi" },
     ]);
 
@@ -86,6 +91,8 @@ describe("Feed", () => {
 
     expect(await screen.findByRole("heading", { name: "Sofi" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Foto de Sofi" })).toHaveAttribute("src", foto);
+    expect(screen.getByText("Me gusta caminar por la ciudad.")).toBeInTheDocument();
+    expect(screen.queryByText("Eventos sociales")).not.toBeInTheDocument();
   });
 
   test("renderiza los tres perfiles disponibles", async () => {

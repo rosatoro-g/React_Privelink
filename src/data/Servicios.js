@@ -253,6 +253,9 @@ async function obtenerDatosPublicosColaborador(servicio) {
     nombrePublicoColaborador: (
       servicio.nombrePublicoColaborador?.trim() || perfil?.nombre?.trim()
     )?.slice(0, 100),
+    descripcionPublicaColaborador: (
+      servicio.descripcionPublicaColaborador?.trim() || perfil?.descripcion?.trim()
+    )?.slice(0, 500),
   };
   if (servicio.fotoPublicaColaborador instanceof File) {
     datos.fotoPublicaColaborador = await prepararImagenServicio(servicio.fotoPublicaColaborador);

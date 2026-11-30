@@ -70,10 +70,22 @@ function Perfil() {
   const perfilUsuarioId =
     localStorage.getItem("perfil_usuario_id");
 
-  const esPropietaria =
-    rolUsuario === "colaborador" &&
+  const perfilLocalPropio =
     perfilUsuarioId !== null &&
     String(perfilUsuarioId) === perfilId;
+  let usuarioId;
+  try {
+    usuarioId = JSON.parse(localStorage.getItem("privelink_sesion") || "null")?.id;
+  } catch {
+    usuarioId = undefined;
+  }
+  const puedeAdministrarServicio = (servicio) =>
+    rolUsuario === "colaborador" &&
+    (servicio.propietarioId
+      ? Boolean(usuarioId) && String(servicio.propietarioId) === String(usuarioId)
+      : perfilLocalPropio);
+  const esPropietaria = rolUsuario === "colaborador" &&
+    (perfilLocalPropio || serviciosDelPerfil.some(puedeAdministrarServicio));
 
   // CARGAR SERVICIOS REALES DEL BACKEND
   useEffect(() => {
@@ -123,7 +135,8 @@ function Perfil() {
 
   // ELIMINAR SERVICIO: SOLO PROPIETARIA
   async function manejarEliminar(servicioId) {
-    if (!esPropietaria) {
+    const servicio = serviciosPerfil.find((item) => String(item.id) === String(servicioId));
+    if (!servicio || !puedeAdministrarServicio(servicio)) {
       return;
     }
 
@@ -254,15 +267,14 @@ function Perfil() {
                       )}
                     </div>
 
-                    <p className="perfil-ubicacion">
-                      <span>📍</span>
-                      {perfil.ubicacion}
-                    </p>
+                    {perfil.ubicacion && (
+                      <p className="perfil-ubicacion"><span>📍</span>{perfil.ubicacion}</p>
+                    )}
                   </div>
 
                   <div className="perfil-separador"></div>
 
-                  <div className="perfil-sobre-mi">
+                  {perfil.descripcion && <div className="perfil-sobre-mi">
                     <span className="perfil-mini-label">
                       SOBRE MÍ
                     </span>
@@ -270,7 +282,7 @@ function Perfil() {
                     <p className="perfil-descripcion">
                       {perfil.descripcion}
                     </p>
-                  </div>
+                  </div>}
 
                   <div className="perfil-disponibilidad">
                     <span className="perfil-disponibilidad-punto"></span>
@@ -396,9 +408,9 @@ function Perfil() {
                       <TarjetaServicio
                         key={servicio.id}
                         servicio={servicio}
-                        puedeEditar={esPropietaria}
+                        puedeEditar={puedeAdministrarServicio(servicio)}
                         onEliminar={
-                          esPropietaria
+                          puedeAdministrarServicio(servicio)
                             ? manejarEliminar
                             : undefined
                         }

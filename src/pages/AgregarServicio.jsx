@@ -89,6 +89,7 @@ function AgregarServicio() {
       perfil?.ubicacion || "",
     imagen: "evento",
     nombrePublicoColaborador: perfilLocal?.nombre || "",
+    descripcionPublicaColaborador: perfilLocal?.descripcion || "",
   });
 
   const [
@@ -429,6 +430,7 @@ function AgregarServicio() {
             />
             <DatosPublicosColaborador
               nombre={formulario.nombrePublicoColaborador}
+              descripcion={formulario.descripcionPublicaColaborador}
               onChange={manejarCambio}
               disabled={guardando}
             />

@@ -43,15 +43,14 @@ describe("TarjetaPerfil", () => {
     ).toBeInTheDocument();
   });
 
-  test("muestra el precio formateado correctamente", () => {
+  test("muestra la biografía y deja el precio y las categorías en la ficha del servicio", () => {
     renderizarTarjeta();
 
     expect(
-      screen.getByText("Desde")
+      screen.getByText("Música, viajes y buenas conversaciones.")
     ).toBeInTheDocument();
 
-    expect(
-      screen.getByText("$40.000")
-    ).toBeInTheDocument();
+    expect(screen.queryByText("$40.000")).not.toBeInTheDocument();
+    expect(screen.queryByText("Acompañamiento")).not.toBeInTheDocument();
   });
 });

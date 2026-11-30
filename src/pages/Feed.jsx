@@ -112,17 +112,9 @@ function Feed() {
         ),
       ];
 
-      const precios = serviciosPerfil
-        .map((item) => Number(item.precio))
-        .filter(Number.isFinite);
-
       return {
         ...perfil,
         servicios: categorias,
-        precio:
-          precios.length > 0
-            ? Math.min(...precios)
-            : 0,
         serviciosReales: serviciosPerfil,
       };
     })
@@ -233,24 +225,7 @@ function Feed() {
         return null;
       }
 
-      const precios = serviciosFiltrados
-        .map((item) => Number(item.precio))
-        .filter(Number.isFinite);
-
-      return {
-        ...perfil,
-        servicios: [
-          ...new Set(
-            serviciosFiltrados
-              .map((item) => item.categoria)
-              .filter(Boolean)
-          ),
-        ],
-        precio:
-          precios.length > 0
-            ? Math.min(...precios)
-            : 0,
-      };
+      return perfil;
     })
     .filter(Boolean);
 

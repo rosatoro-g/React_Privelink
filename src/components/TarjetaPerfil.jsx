@@ -30,37 +30,16 @@ function TarjetaPerfil({ perfil }) {
             {perfil.edad && <span>, {perfil.edad}</span>}
           </h2>
 
-          <p>📍 {perfil.ubicacion}</p>
+          {perfil.ubicacion && <p>📍 {perfil.ubicacion}</p>}
         </div>
       </div>
 
       <div className="card-body tarjeta-perfil-contenido d-flex flex-column">
-        <p className="descripcion-perfil">
-          {perfil.descripcion}
-        </p>
-
-        <div className="servicios-perfil">
-          {perfil.servicios.map((servicio) => (
-            <span
-              key={servicio}
-              className="servicio-chip"
-            >
-              {servicio}
-            </span>
-          ))}
-        </div>
+        {perfil.descripcion && (
+          <p className="descripcion-perfil">{perfil.descripcion}</p>
+        )}
 
         <div className="tarjeta-footer mt-auto">
-          <div className="precio-contenedor">
-            <span className="precio-etiqueta">
-              Desde
-            </span>
-
-            <p className="precio">
-              ${perfil.precio.toLocaleString("es-CL")}
-            </p>
-          </div>
-
           <Link
             to={`/perfil/${perfil.id}`}
             className="btn boton-perfil"
