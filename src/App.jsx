@@ -1,4 +1,9 @@
-import { Routes, Route } from "react-router-dom";
+
+import {
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
 import Home from "./pages/Home";
 import Feed from "./pages/Feed";
@@ -11,28 +16,55 @@ import Admin from "./pages/Admin";
 import EditarServicio from "./pages/EditarServicio";
 import RegistroUsuario from "./pages/RegistroUsuario";
 
+// OBTENER SESIÓN EXISTENTE
+function obtenerSesion() {
+  try {
+    return JSON.parse(
+      localStorage.getItem("privelink_sesion") || "null"
+    );
+  } catch {
+    return null;
+  }
+}
+
+// PROTEGER RUTAS SEGÚN SESIÓN Y ROL
+function RutaProtegida({
+  children,
+  rolesPermitidos,
+}) {
+  const sesion = obtenerSesion();
+
+  const token =
+    localStorage.getItem("privelink_token") ||
+    sesion?.token;
+
+  // USUARIO SIN SESIÓN
+  if (!sesion || !token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // USUARIO SIN PERMISOS
+  if (
+    rolesPermitidos &&
+    !rolesPermitidos.includes(sesion.rol)
+  ) {
+    return <Navigate to="/feed" replace />;
+  }
+
+  return children;
+}
+
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
 
-      <Route path="/feed" element={<Feed />} />
-
-      <Route
-        path="/perfil/:id"
-        element={<Perfil />}
-      />
+      {/* RUTAS PÚBLICAS */}
 
       <Route
-        path="/agregar-servicio"
-        element={<AgregarServicio />}
+        path="/"
+        element={<Home />}
       />
-      
-      <Route
-        path="/editar-servicio/:id"
-        element={<EditarServicio />}
-      />
-      
+
       <Route
         path="/login"
         element={<Login />}
@@ -44,22 +76,85 @@ function App() {
       />
 
       <Route
+        path="/registro-usuario"
+        element={<RegistroUsuario />}
+      />
+
+      {/* RUTAS PARA USUARIOS AUTENTICADOS */}
+
+      <Route
+        path="/feed"
+        element={
+          <RutaProtegida>
+            <Feed />
+          </RutaProtegida>
+        }
+      />
+
+      <Route
+        path="/perfil/:id"
+        element={
+          <RutaProtegida>
+            <Perfil />
+          </RutaProtegida>
+        }
+      />
+
+      {/* RUTAS DE ADMINISTRACIÓN DE SERVICIOS */}
+
+      <Route
+        path="/agregar-servicio"
+        element={
+          <RutaProtegida
+            rolesPermitidos={[
+              "colaborador",
+              "administrador",
+            ]}
+          >
+            <AgregarServicio />
+          </RutaProtegida>
+        }
+      />
+
+      <Route
+        path="/editar-servicio/:id"
+        element={
+          <RutaProtegida
+            rolesPermitidos={[
+              "colaborador",
+              "administrador",
+            ]}
+          >
+            <EditarServicio />
+          </RutaProtegida>
+        }
+      />
+
+      {/* RUTAS ADMINISTRADOR */}
+
+      <Route
         path="/inicio-admin"
-        element={<InicioAdmin />}
+        element={
+          <RutaProtegida
+            rolesPermitidos={["administrador"]}
+          >
+            <InicioAdmin />
+          </RutaProtegida>
+        }
       />
 
       <Route
         path="/admin"
-        element={<Admin />}
+        element={
+          <RutaProtegida
+            rolesPermitidos={["administrador"]}
+          >
+            <Admin />
+          </RutaProtegida>
+        }
       />
 
-      <Route
-        path="/registro-usuario"
-        element={<RegistroUsuario />}
-      />
     </Routes>
-
-    
   );
 }
 

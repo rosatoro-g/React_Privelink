@@ -1,3 +1,4 @@
+
 import {
   Link,
   useLocation,
@@ -9,21 +10,23 @@ function Navbar() {
   const rolUsuario =
     localStorage.getItem("rol_usuario") || "cliente";
 
-  const perfilUsuarioId = Number(
-    localStorage.getItem("perfil_usuario_id")
-  );
+  const perfilUsuarioId =
+    localStorage.getItem("perfil_usuario_id");
 
   const esColaborador =
     rolUsuario === "colaborador" &&
-    perfilUsuarioId > 0;
+    Boolean(perfilUsuarioId);
 
   const rutaMiPerfil = esColaborador
     ? `/perfil/${perfilUsuarioId}`
     : null;
 
+  // ELIMINAR LOS DATOS DE LA SESIÓN
   const cerrarSesion = () => {
     localStorage.removeItem("rol_usuario");
     localStorage.removeItem("perfil_usuario_id");
+    localStorage.removeItem("privelink_token");
+    localStorage.removeItem("privelink_sesion");
   };
 
   return (
@@ -56,7 +59,7 @@ function Navbar() {
             </Link>
           )}
 
-          {rolUsuario === "admin" && (
+          {rolUsuario === "administrador" && (
             <Link
               to="/admin"
               className={`navbar-link ${
