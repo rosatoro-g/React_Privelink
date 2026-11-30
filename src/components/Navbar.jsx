@@ -4,6 +4,8 @@ import {
   useLocation,
 } from "react-router-dom";
 import { leerSesion, propietarioDesdeRuta, rutaPerfil } from "../data/RutasPerfil";
+import { useEffect, useState } from "react";
+import { obtenerReservasRecibidas } from "../data/Servicios";
 
 function Navbar() {
   const location = useLocation();
@@ -13,6 +15,30 @@ function Navbar() {
 
   const sesion = leerSesion();
   const esColaborador = rolUsuario === "colaborador" && Boolean(sesion?.id);
+  const [pendientes, setPendientes] = useState(0);
+
+  useEffect(() => {
+    if (!esColaborador) return undefined;
+    let activo = true;
+    async function actualizarPendientes() {
+      try {
+        const reservas = await obtenerReservasRecibidas();
+        if (activo) setPendientes(reservas.filter((reserva) => reserva.estado === "PENDIENTE").length);
+      } catch {
+        // El panel permite volver a intentar si falla la consulta.
+      }
+    }
+    void actualizarPendientes();
+    const intervalo = window.setInterval(actualizarPendientes, 30_000);
+    window.addEventListener("focus", actualizarPendientes);
+    window.addEventListener("reservas:actualizar", actualizarPendientes);
+    return () => {
+      activo = false;
+      window.clearInterval(intervalo);
+      window.removeEventListener("focus", actualizarPendientes);
+      window.removeEventListener("reservas:actualizar", actualizarPendientes);
+    };
+  }, [esColaborador]);
 
   const rutaMiPerfil = esColaborador
     ? rutaPerfil({ propietarioId: sesion.id, nombre: sesion.apodoPublico })
@@ -53,6 +79,11 @@ function Navbar() {
               }`}
             >
               Mi perfil
+            </Link>
+          )}
+          {esColaborador && (
+            <Link to="/reservas" className={`navbar-link ${location.pathname === "/reservas" ? "navbar-link-activo" : ""}`}>
+              Reservas{pendientes > 0 ? ` (${pendientes})` : ""}
             </Link>
           )}
 

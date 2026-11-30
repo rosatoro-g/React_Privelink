@@ -59,6 +59,7 @@ function EditarServicio() {
     imagen: "evento",
     nombrePublicoColaborador: "",
     descripcionPublicaColaborador: "",
+    edadPublicaColaborador: "",
   });
 
   // =====================================================
@@ -87,6 +88,7 @@ function EditarServicio() {
         setFormulario({
           nombrePublicoColaborador: datos.nombrePublicoColaborador || "",
           descripcionPublicaColaborador: datos.descripcionPublicaColaborador || "",
+          edadPublicaColaborador: datos.edadPublicaColaborador ?? "",
           nombre:
             datos.nombre || "",
           categoria:
@@ -443,6 +445,7 @@ function EditarServicio() {
             <DatosPublicosColaborador
               nombre={formulario.nombrePublicoColaborador}
               descripcion={formulario.descripcionPublicaColaborador}
+              edad={formulario.edadPublicaColaborador}
               onChange={manejarCambio}
               disabled={guardando}
             />

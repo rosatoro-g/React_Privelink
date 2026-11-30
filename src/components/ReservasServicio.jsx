@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { solicitarApiReserva } from "../data/Servicios";
+import { hoyEnChile, mostrarFecha } from "../data/FechasReserva";
 import "../styles/ReservasServicio.css";
 
 const etiquetas = {
@@ -9,19 +10,7 @@ const etiquetas = {
   RECHAZADA: "Rechazada",
 };
 
-function hoyEnChile() {
-  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" })
-    .formatToParts(new Date());
-  const valores = Object.fromEntries(partes.map(({ type, value }) => [type, value]));
-  return `${valores.year}-${valores.month.padStart(2, "0")}-${valores.day.padStart(2, "0")}`;
-}
-
-function mostrarFecha(fecha) {
-  return new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" })
-    .format(new Date(`${fecha}T00:00:00Z`));
-}
-
-export default function ReservasServicio({ servicioId, propietario }) {
+export default function ReservasServicio({ servicioId, propietario, alActualizarFechas }) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
   const [fechas, setFechas] = useState([]);
@@ -38,10 +27,13 @@ export default function ReservasServicio({ servicioId, propietario }) {
     try {
       if (metodo !== "GET") {
         await solicitarApiReserva(servicioId, ruta, metodo);
+        if (propietario) window.dispatchEvent(new Event("reservas:actualizar"));
         setFecha("");
         setMensaje(confirmacion);
       }
-      setFechas(await solicitarApiReserva(servicioId));
+      const datos = await solicitarApiReserva(servicioId);
+      setFechas(datos);
+      alActualizarFechas?.(datos.find((turno) => turno.estado === "DISPONIBLE")?.fecha ?? null);
       setCargado(true);
     } catch (fallo) {
       setError(fallo.message);

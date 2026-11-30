@@ -15,6 +15,7 @@ import InicioAdmin from "./pages/InicioAdmin";
 import Admin from "./pages/Admin";
 import EditarServicio from "./pages/EditarServicio";
 import RegistroUsuario from "./pages/RegistroUsuario";
+import ReservasRecibidas from "./pages/ReservasRecibidas";
 
 // OBTENER SESIÓN EXISTENTE
 function obtenerSesion() {
@@ -96,6 +97,15 @@ function App() {
         element={
           <RutaProtegida>
             <Perfil />
+          </RutaProtegida>
+        }
+      />
+
+      <Route
+        path="/reservas"
+        element={
+          <RutaProtegida rolesPermitidos={["colaborador"]}>
+            <ReservasRecibidas />
           </RutaProtegida>
         }
       />

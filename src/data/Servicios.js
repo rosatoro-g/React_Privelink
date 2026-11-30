@@ -21,6 +21,13 @@ export async function solicitarApiReserva(servicioId, ruta = "", method = "GET")
   return procesarRespuesta(respuesta);
 }
 
+export async function obtenerReservasRecibidas() {
+  const respuesta = await fetch(`${API_BASE_URL}/api/reservas/recibidas`, {
+    headers: obtenerHeaders(),
+  });
+  return procesarRespuesta(respuesta);
+}
+
 // =========================================================
 // IMÁGENES LOCALES
 // =========================================================
@@ -278,6 +285,8 @@ async function obtenerDatosPublicosColaborador(servicio) {
       servicio.descripcionPublicaColaborador?.trim() || perfil?.descripcion?.trim()
     )?.slice(0, 500),
   };
+  const edad = Number(servicio.edadPublicaColaborador || perfil?.edad);
+  if (Number.isInteger(edad) && edad >= 18 && edad <= 120) datos.edadPublicaColaborador = edad;
   if (servicio.fotoPublicaColaborador instanceof File) {
     datos.fotoPublicaColaborador = await prepararImagenServicio(servicio.fotoPublicaColaborador);
     return datos;

@@ -6,7 +6,7 @@ export function perfilDesdeServicio(servicio) {
     propietarioId: servicio.propietarioId,
     nombre: servicio.nombrePublicoColaborador || "Colaborador de PrivéLink",
     descripcion: servicio.descripcionPublicaColaborador,
+    edad: servicio.edadPublicaColaborador,
     imagen: servicio.fotoPublicaColaborador || portada,
-    disponibilidad: "Disponibilidad no informada",
   };
 }

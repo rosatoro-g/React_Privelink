@@ -1,4 +1,4 @@
-export default function DatosPublicosColaborador({ nombre, descripcion, onChange, disabled }) {
+export default function DatosPublicosColaborador({ nombre, descripcion, edad, onChange, disabled }) {
   return (
     <div className="campo-formulario campo-completo">
       <label htmlFor="nombre-publico">Apodo público del colaborador</label>
@@ -7,6 +7,17 @@ export default function DatosPublicosColaborador({ nombre, descripcion, onChange
         name="nombrePublicoColaborador"
         value={nombre}
         maxLength={100}
+        onChange={onChange}
+        disabled={disabled}
+      />
+      <label htmlFor="edad-publica">Edad pública (opcional)</label>
+      <input
+        id="edad-publica"
+        name="edadPublicaColaborador"
+        type="number"
+        min={18}
+        max={120}
+        value={edad}
         onChange={onChange}
         disabled={disabled}
       />

@@ -7,6 +7,7 @@ import TarjetaServicio from "../components/TarjetaServicio";
 
 import perfiles from "../data/Perfiles";
 import { perfilDesdeServicio } from "../data/PerfilDesdeServicio";
+import { etiquetaDisponibilidad, proximaFecha } from "../data/FechasReserva";
 import { leerSesion, propietarioDesdeRuta, rutaPerfil } from "../data/RutasPerfil";
 
 import {
@@ -247,6 +248,9 @@ function Perfil() {
     );
   }
 
+  const edadPublica = perfil.edad ?? serviciosDelPerfil.find((item) => item.edadPublicaColaborador)
+    ?.edadPublicaColaborador;
+
   // CALCULAR PRECIO DESDE LOS SERVICIOS REALES
   const precios = serviciosDelPerfil
     .map((servicio) => Number(servicio.precio))
@@ -305,8 +309,8 @@ function Perfil() {
                       <h1 className="perfil-nombre">
                         {perfil.nombre}
 
-                        {perfil.edad
-                          ? `, ${perfil.edad}`
+                        {edadPublica
+                          ? `, ${edadPublica}`
                           : ""}
                       </h1>
 
@@ -337,8 +341,7 @@ function Perfil() {
                   <div className="perfil-disponibilidad">
                     <span className="perfil-disponibilidad-punto"></span>
 
-                    {perfil.disponibilidad ||
-                      "Disponibilidad no informada"}
+                    {etiquetaDisponibilidad(proximaFecha(serviciosDelPerfil))}
                   </div>
 
                   {/* CATEGORÍAS REALES */}
@@ -460,6 +463,9 @@ function Perfil() {
                         servicio={servicio}
                         puedeEditar={puedeAdministrarServicio(servicio)}
                         puedeReservar={rolUsuario === "cliente"}
+                        alActualizarFechas={(fecha) => setServiciosPerfil((lista) => lista.map((item) =>
+                          item.id === servicio.id ? { ...item, proximaFechaDisponible: fecha } : item
+                        ))}
                         onEliminar={
                           puedeAdministrarServicio(servicio)
                             ? manejarEliminar

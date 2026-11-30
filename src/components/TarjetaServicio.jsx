@@ -10,6 +10,7 @@ function TarjetaServicio({
   puedeEditar = false,
   onEliminar,
   puedeReservar = false,
+  alActualizarFechas,
 }) {
   return (
     <article className="card tarjeta-servicio h-100 border-0">
@@ -66,7 +67,9 @@ function TarjetaServicio({
         </div>
 
         {(puedeEditar || puedeReservar) && (
-          <ReservasServicio servicioId={servicio.id} propietario={puedeEditar} />
+          <ReservasServicio servicioId={servicio.id} propietario={puedeEditar}
+            alActualizarFechas={alActualizarFechas}
+          />
         )}
 
         {puedeEditar && (

@@ -40,3 +40,24 @@
   flex-wrap: wrap;
   gap: .5rem;
 }
+
+.reservas-recibidas {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 840px;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+
+.reservas-recibidas header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+}
+
+.reservas-recibidas .reservas-fechas li {
+  background: #fff;
+  padding: 1rem;
+}

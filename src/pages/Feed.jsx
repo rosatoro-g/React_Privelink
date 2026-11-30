@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import perfiles from "../data/Perfiles";
 import { obtenerServicios } from "../data/Servicios";
 import { perfilDesdeServicio } from "../data/PerfilDesdeServicio";
+import { etiquetaDisponibilidad, hoyEnChile, proximaFecha } from "../data/FechasReserva";
 
 import TarjetaPerfil from "../components/TarjetaPerfil";
 import Navbar from "../components/Navbar";
@@ -167,6 +168,8 @@ function Feed() {
   };
 
   // FILTRAR PERFILES Y SERVICIOS
+  const hoy = hoyEnChile();
+  const ultimoDia = new Date(Date.parse(hoy) + 6 * 86_400_000).toISOString().slice(0, 10);
   const perfilesFiltrados = perfilesActualizados
     .map((perfil) => {
       const textoBusqueda = busqueda
@@ -180,14 +183,6 @@ function Feed() {
         String(perfil.descripcion || "")
           .toLowerCase()
           .includes(textoBusqueda);
-
-      const coincideDisponibilidad =
-        disponibilidad === "" ||
-        perfil.disponibilidad === disponibilidad;
-
-      if (!coincideDisponibilidad) {
-        return null;
-      }
 
       const serviciosFiltrados =
         perfil.serviciosReales.filter((item) => {
@@ -213,12 +208,18 @@ function Feed() {
 
           const coincidePrecio =
             coincideRangoPrecio(item.precio);
+          const fechaDisponible = item.proximaFechaDisponible;
+          const coincideDisponibilidad = !disponibilidad || (
+            fechaDisponible && fechaDisponible >= hoy &&
+            fechaDisponible <= (disponibilidad === "hoy" ? hoy : ultimoDia)
+          );
 
           return (
             coincideBusqueda &&
             coincideUbicacion &&
             coincideServicio &&
-            coincidePrecio
+            coincidePrecio &&
+            coincideDisponibilidad
           );
         });
 
@@ -226,7 +227,9 @@ function Feed() {
         return null;
       }
 
-      return perfil;
+      const edad = perfil.edad ?? perfil.serviciosReales.find((item) => item.edadPublicaColaborador)
+        ?.edadPublicaColaborador;
+      return { ...perfil, edad, disponibilidad: etiquetaDisponibilidad(proximaFecha(serviciosFiltrados)) };
     })
     .filter(Boolean);
 
@@ -427,12 +430,12 @@ function Feed() {
                       Toda disponibilidad
                     </option>
 
-                    <option value="Disponible hoy">
+                    <option value="hoy">
                       Disponible hoy
                     </option>
 
-                    <option value="Disponible esta semana">
-                      Disponible esta semana
+                    <option value="semana">
+                      Próximos 7 días
                     </option>
                   </select>
                 </div>
