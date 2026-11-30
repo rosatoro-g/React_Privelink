@@ -74,6 +74,18 @@ describe("Feed", () => {
       .toHaveAttribute("href", "/perfil/987654321");
   });
 
+  test("muestra el nombre público aunque el perfil tenga servicios antiguos", async () => {
+    const servicio = { ...serviciosPrueba[0], perfilId: "987654321" };
+    obtenerServicios.mockResolvedValue([
+      { ...servicio, nombrePublicoColaborador: "Sofi" },
+      { ...servicio, id: "102" },
+    ]);
+
+    renderizarFeed();
+
+    expect(await screen.findByRole("heading", { name: "Sofi" })).toBeInTheDocument();
+  });
+
   test("renderiza los tres perfiles disponibles", async () => {
     renderizarFeed();
 

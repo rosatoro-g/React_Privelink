@@ -200,10 +200,24 @@ export function obtenerImagenServicio(
 // CREAR SERVICIO
 // =========================================================
 
+function obtenerNombrePublicoColaborador(perfilId) {
+  try {
+    const perfiles = JSON.parse(
+      localStorage.getItem("privelink_perfiles_colaborador") || "[]"
+    );
+    const perfil = perfiles.find((item) => String(item.id) === String(perfilId));
+    const nombre = perfil?.nombre?.trim();
+    return nombre ? nombre.slice(0, 100) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function crearServicio(
   nuevoServicio
 ) {
   const servicio = {
+    nombrePublicoColaborador: obtenerNombrePublicoColaborador(nuevoServicio.perfilId),
     perfilId: String(
       nuevoServicio.perfilId
     ),
@@ -245,6 +259,7 @@ export async function actualizarServicio(
   datosActualizados
 ) {
   const servicio = {
+    nombrePublicoColaborador: obtenerNombrePublicoColaborador(datosActualizados.perfilId),
     perfilId: String(
       datosActualizados.perfilId
     ),

@@ -52,9 +52,12 @@ function Perfil() {
   const [serviciosPerfil, setServiciosPerfil] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
-  const servicioDelPerfil = serviciosPerfil.find(
+  const serviciosDelPerfil = serviciosPerfil.filter(
     (servicio) => String(servicio.perfilId) === perfilId
   );
+  const servicioDelPerfil = serviciosDelPerfil.find(
+    (servicio) => servicio.nombrePublicoColaborador
+  ) || serviciosDelPerfil[0];
   const perfil = perfilLocal || perfilDemo ||
     (servicioDelPerfil && perfilDesdeServicio(servicioDelPerfil));
 

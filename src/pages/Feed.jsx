@@ -80,7 +80,10 @@ function Feed() {
     new Map(
       [
         ...serviciosBackend
-          .filter((servicio) => servicio.perfilId)
+          .filter((servicio) => servicio.perfilId && !servicio.nombrePublicoColaborador)
+          .map(perfilDesdeServicio),
+        ...serviciosBackend
+          .filter((servicio) => servicio.perfilId && servicio.nombrePublicoColaborador)
           .map(perfilDesdeServicio),
         ...perfiles,
         ...obtenerPerfilesLocales(),
