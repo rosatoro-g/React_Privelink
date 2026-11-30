@@ -150,6 +150,9 @@ describe("EditarServicio", () => {
 
     await user.clear(inputNombre);
     await user.type(inputNombre, "Evento actualizado");
+    await user.type(screen.getByLabelText("Apodo público del colaborador"), "Sofi");
+    const foto = new File(["foto"], "perfil.jpg", { type: "image/jpeg" });
+    await user.upload(screen.getByLabelText("Subir foto de perfil del colaborador"), foto);
 
     await user.click(
       screen.getByRole("button", {
@@ -161,6 +164,8 @@ describe("EditarServicio", () => {
       "1",
       expect.objectContaining({
         nombre: "Evento actualizado",
+        nombrePublicoColaborador: "Sofi",
+        fotoPublicaColaborador: foto,
         perfilId: 1,
       })
     );

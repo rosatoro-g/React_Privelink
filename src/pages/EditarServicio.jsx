@@ -1,4 +1,5 @@
 import ImagenServicio from "../components/ImagenServicio";
+import DatosPublicosColaborador from "../components/DatosPublicosColaborador";
 import {
   useEffect,
   useState,
@@ -55,6 +56,7 @@ function EditarServicio() {
     precio: "",
     ubicacion: "",
     imagen: "evento",
+    nombrePublicoColaborador: "",
   });
 
   // =====================================================
@@ -81,6 +83,7 @@ function EditarServicio() {
         setServicio(datos);
 
         setFormulario({
+          nombrePublicoColaborador: datos.nombrePublicoColaborador || "",
           nombre:
             datos.nombre || "",
           categoria:
@@ -130,11 +133,12 @@ function EditarServicio() {
       name,
       value,
     } = evento.target;
+    const nuevoValor = evento.target.type === "file" ? evento.target.files[0] : value;
 
     setFormulario(
       (anterior) => ({
         ...anterior,
-        [name]: value,
+        [name]: nuevoValor,
       })
     );
   }
@@ -189,6 +193,7 @@ function EditarServicio() {
         id,
         {
           ...formulario,
+          tieneFotoPublicaColaborador: Boolean(servicio.fotoPublicaColaborador),
           perfilId:
             servicio.perfilId,
         }
@@ -426,6 +431,11 @@ function EditarServicio() {
             <ImagenServicio
               imagen={formulario.imagen}
               onChange={(imagen) => setFormulario((anterior) => ({ ...anterior, imagen }))}
+              disabled={guardando}
+            />
+            <DatosPublicosColaborador
+              nombre={formulario.nombrePublicoColaborador}
+              onChange={manejarCambio}
               disabled={guardando}
             />
 

@@ -238,22 +238,27 @@ async function prepararImagenServicio(imagen) {
 // CREAR SERVICIO
 // =========================================================
 
-async function obtenerDatosPublicosColaborador(perfilId) {
+async function obtenerDatosPublicosColaborador(servicio) {
   let perfil;
   try {
     const perfiles = JSON.parse(
       localStorage.getItem("privelink_perfiles_colaborador") || "[]"
     );
-    perfil = perfiles.find((item) => String(item.id) === String(perfilId));
+    perfil = perfiles.find((item) => String(item.id) === String(servicio.perfilId));
   } catch {
-    return {};
+    perfil = undefined;
   }
-  if (!perfil) return {};
 
   const datos = {
-    nombrePublicoColaborador: perfil.nombre?.trim().slice(0, 100) || undefined,
+    nombrePublicoColaborador: (
+      servicio.nombrePublicoColaborador?.trim() || perfil?.nombre?.trim()
+    )?.slice(0, 100),
   };
-  if (typeof perfil.imagen !== "string" || !perfil.imagen.startsWith("data:image/")) {
+  if (servicio.fotoPublicaColaborador instanceof File) {
+    datos.fotoPublicaColaborador = await prepararImagenServicio(servicio.fotoPublicaColaborador);
+    return datos;
+  }
+  if (servicio.tieneFotoPublicaColaborador || !perfil?.imagen?.startsWith("data:image/")) {
     return datos;
   }
 
@@ -269,7 +274,7 @@ export async function crearServicio(
   nuevoServicio
 ) {
   const servicio = {
-    ...(await obtenerDatosPublicosColaborador(nuevoServicio.perfilId)),
+    ...(await obtenerDatosPublicosColaborador(nuevoServicio)),
     perfilId: String(
       nuevoServicio.perfilId
     ),
@@ -310,7 +315,7 @@ export async function actualizarServicio(
   datosActualizados
 ) {
   const servicio = {
-    ...(await obtenerDatosPublicosColaborador(datosActualizados.perfilId)),
+    ...(await obtenerDatosPublicosColaborador(datosActualizados)),
     perfilId: String(
       datosActualizados.perfilId
     ),

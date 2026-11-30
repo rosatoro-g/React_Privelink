@@ -1,4 +1,5 @@
 import ImagenServicio from "../components/ImagenServicio";
+import DatosPublicosColaborador from "../components/DatosPublicosColaborador";
 import { useState } from "react";
 
 import {
@@ -87,6 +88,7 @@ function AgregarServicio() {
     ubicacion:
       perfil?.ubicacion || "",
     imagen: "evento",
+    nombrePublicoColaborador: perfilLocal?.nombre || "",
   });
 
   const [
@@ -108,11 +110,12 @@ function AgregarServicio() {
       name,
       value,
     } = evento.target;
+    const nuevoValor = evento.target.type === "file" ? evento.target.files[0] : value;
 
     setFormulario(
       (anterior) => ({
         ...anterior,
-        [name]: value,
+        [name]: nuevoValor,
       })
     );
 
@@ -422,6 +425,11 @@ function AgregarServicio() {
             <ImagenServicio
               imagen={formulario.imagen}
               onChange={(imagen) => setFormulario((anterior) => ({ ...anterior, imagen }))}
+              disabled={guardando}
+            />
+            <DatosPublicosColaborador
+              nombre={formulario.nombrePublicoColaborador}
+              onChange={manejarCambio}
               disabled={guardando}
             />
 
